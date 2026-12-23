@@ -1,5 +1,5 @@
 import { Escudo, Ilustracao } from "../componentes/EmCampo";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   arsenal,
   efeitos,
@@ -62,9 +62,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
     return [
       ...x.extras.map((d) => "+" + d),
       x.fixo > 0 ? "+" + x.fixo : x.fixo || "",
-    ]
-      .join(" ")
-      .trim();
+    ].join("");
   }
   const [historico, anotar] = useState<Registro[]>([]);
   const [editor, abrir] = useState<{ i: number; t: Tecnica }>();
@@ -99,7 +97,9 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
   const opcoes = [
     ...Object.entries(catalogo).map(([k, v]) => tecnica(k, v)),
     ...gerais.map((g) => tecnica(g, "Geral")),
-  ].filter((t) => !lista.some((x) => x.nome === t.nome));
+  ].filter(
+    (t) => !lista.some((x) => x.nome.toLowerCase() === t.nome.toLowerCase()),
+  );
   function gravar(
     delta: Partial<Personagem>,
     texto = "Salvo neste navegador.",
@@ -221,6 +221,23 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
   const [busca, buscar] = useState(""),
     [filtro, filtrar] = useState("Todas"),
     [catalogar, mostrar] = useState(false);
+  const janela = useRef<HTMLDialogElement>(null);
+  const [destaque, destacar] = useState("");
+  useEffect(() => {
+    if (catalogar) janela.current?.showModal();
+  }, [catalogar]);
+  function apresentar(nome: string) {
+    destacar(nome);
+    mostrar(false);
+    abrir(undefined);
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLDetailsElement>(".skill.novaSkill");
+      if (el) {
+        el.open = true;
+        el.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
   const [efeito, definir] = useState("");
   const [pop, exibir] = useState(false);
   useEffect(() => {
@@ -331,7 +348,9 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
             </label>
             <button onClick={() => alvo("")}>Limpar DT</button>
           </div>
-          <p className="dica">Abra uma perícia para ajustar seus bônus.</p>
+          <p className="dica">
+            Abra uma perícia para ajustar os bônus. As mudanças são automáticas.
+          </p>
           {grupos.map((a) => (
             <div key={a} className="bloco">
               <small>
@@ -358,12 +377,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                         const nova = { ...ajustes };
                         if (valor) nova[k] = valor;
                         else delete nova[k];
-                        return gravar(
-                          { ajustes: nova },
-                          valor
-                            ? "Ajustes de " + k + " salvos."
-                            : "Ajustes de " + k + " removidos.",
-                        );
+                        return gravar({ ajustes: nova });
                       }}
                     />
                   </details>
@@ -435,11 +449,14 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                 </h3>
                 <button
                   onClick={() => {
-                    mostrar(!catalogar);
+                    buscar("");
+                    filtrar("Todas");
+                    msg("");
+                    mostrar(true);
                     abrir(undefined);
                   }}
                 >
-                  {catalogar ? "Fechar catálogo" : "+ Adicionar"}
+                  + Adicionar
                 </button>
                 <button
                   onClick={() => {
@@ -447,67 +464,114 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                     mostrar(false);
                   }}
                 >
-                  Criar
+                  Criar do zero
                 </button>
               </div>
               {modoLivre}
               {catalogar && (
-                <div className="catalogo">
-                  <input
-                    placeholder="Buscar habilidade"
-                    value={busca}
-                    onChange={(e) => buscar(e.target.value)}
-                  />
-                  <select
-                    aria-label="Filtrar habilidades"
-                    value={filtro}
-                    onChange={(e) => filtrar(e.target.value)}
-                  >
-                    {[
-                      "Todas",
-                      "Arma",
-                      "Gerais",
-                      "Passivas",
-                      "Ativas",
-                      "Disponíveis",
-                    ].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                  {opcoes
-                    .filter(
-                      (t) =>
-                        t.nome.toLowerCase().includes(busca.toLowerCase()) &&
-                        {
-                          Todas: true,
-                          Arma: t.tipo !== "Geral",
-                          Gerais: t.tipo === "Geral",
-                          Passivas: t.tipo === "Passiva",
-                          Ativas: t.custo > 0,
-                          Disponíveis: ph >= custo,
-                        }[filtro],
-                    )
-                    .map((t) => (
-                      <details key={t.nome}>
-                        <summary>
-                          {t.nome} · {custo} PH
-                        </summary>
-                        <p>
-                          {t.tipo} · {t.texto}
-                        </p>
-                        <button
-                          disabled={ph < custo}
-                          onClick={() => {
-                            abrir({ i: -1, t: { ...t, ph: custo } });
-                            mostrar(false);
-                          }}
-                        >
-                          {ph < custo ? "PH insuficientes" : "Escolher"}
-                        </button>
-                      </details>
-                    ))}
-                  <p className="nenhum">Nenhuma opção disponível.</p>
-                </div>
+                <dialog
+                  className="vitrine"
+                  ref={janela}
+                  aria-labelledby="tituloVitrine"
+                  onCancel={() => mostrar(false)}
+                >
+                  <div className="capaCatalogo">
+                    <Ilustracao arma={arma} />
+                    <small>
+                      {arma || "Repertório"} · {ph} PH
+                    </small>
+                    <h3 id="tituloVitrine">Adicionar habilidade</h3>
+                    <button
+                      aria-label="Fechar catálogo"
+                      onClick={() => mostrar(false)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="ferramentas">
+                    <input
+                      aria-label="Buscar habilidade"
+                      placeholder="Buscar habilidade…"
+                      value={busca}
+                      onChange={(e) => buscar(e.target.value)}
+                    />
+                    <select
+                      aria-label="Filtrar habilidades"
+                      value={filtro}
+                      onChange={(e) => filtrar(e.target.value)}
+                    >
+                      {[
+                        "Todas",
+                        "Arma",
+                        "Gerais",
+                        "Passivas",
+                        "Ativas",
+                        "Disponíveis",
+                      ].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="regime">
+                    {modoLivre}
+                    {aviso && <p role="alert">{aviso}</p>}
+                  </div>
+                  <div className="cartas" key={filtro + ":" + busca}>
+                    {opcoes
+                      .filter(
+                        (t) =>
+                          t.nome.toLowerCase().includes(busca.toLowerCase()) &&
+                          {
+                            Todas: true,
+                            Arma: t.tipo !== "Geral",
+                            Gerais: t.tipo === "Geral",
+                            Passivas: t.tipo === "Passiva",
+                            Ativas: t.custo > 0,
+                            Disponíveis: ph >= custo,
+                          }[filtro],
+                      )
+                      .map((t) => (
+                        <section key={t.nome} className="carta">
+                          <div>
+                            <small>
+                              {t.tipo === "Geral" ? "Geral" : arma}　/　
+                              {t.tipo === "Geral" ? "Origem" : t.tipo}
+                            </small>
+                            <h3>{t.nome}</h3>
+                          </div>
+                          <button
+                            disabled={ph < custo || lista.length >= 60}
+                            aria-label={"Adicionar " + t.nome}
+                            onClick={() => {
+                              if (ph < custo || lista.length >= 60) return;
+                              if (
+                                gravar(
+                                  {
+                                    repertorio: [...lista, { ...t, ph: custo }],
+                                  },
+                                  t.nome + " adicionada.",
+                                )
+                              )
+                                apresentar(t.nome);
+                            }}
+                          >
+                            {lista.length >= 60
+                              ? "Ficha cheia"
+                              : ph < custo
+                                ? "Falta PH"
+                                : livre
+                                  ? "+ Adicionar"
+                                  : "+ Adicionar · 1 PH"}
+                          </button>
+                          <p>{t.texto}</p>
+                        </section>
+                      ))}
+                    <p className="nenhum">
+                      Nenhuma habilidade encontrada. Confira os filtros ou as
+                      habilidades que você já tem.
+                    </p>
+                  </div>
+                </dialog>
               )}
               {editor && (
                 <form
@@ -539,9 +603,12 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                             : lista.map((x, i) => (i === editor.i ? t : x)),
                       })
                     )
-                      abrir(undefined);
+                      apresentar(t.nome);
                   }}
                 >
+                  <h3 className="total">
+                    {editor.i < 0 ? "Criar habilidade" : "Editar habilidade"}
+                  </h3>
                   {(["nome", "tipo", "custo", "ph", "texto"] as const).map(
                     (campo, i) => {
                       const num = i === 2 || i === 3;
@@ -593,7 +660,13 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
               )}
 
               {lista.map((t, i) => (
-                <details className="skill" key={t.nome} open={i === 0}>
+                <details
+                  className={
+                    "skill" + (t.nome === destaque ? " novaSkill" : "")
+                  }
+                  key={t.nome}
+                  open={destaque ? t.nome === destaque : i === 0}
+                >
                   <summary>
                     <strong>{t.nome}</strong>
                     <small>
@@ -854,78 +927,69 @@ function Ajuste({
   atual?: Bonus;
   salvar: (x?: Bonus) => boolean;
 }) {
-  const [fixo, mudar] = useState(String(atual?.fixo ?? ""));
-  const [extras, alterar] = useState(atual?.extras ?? []);
-  const [dado, escolher] = useState(passos[0]);
+  const extras = atual?.extras ?? [];
+  const fixo = atual?.fixo ?? 0;
+  const [texto, escrever] = useState(String(fixo || ""));
+  function aplicar(n: number, d: string[]) {
+    return salvar(n || d.length ? { fixo: n, extras: d } : undefined);
+  }
   return (
-    <form
-      className="ajusteLocal"
-      onSubmit={(e) => {
-        e.preventDefault();
-        salvar(+fixo || extras.length ? { fixo: +fixo, extras } : undefined);
-      }}
-    >
+    <div className="ajusteLocal">
       <label>
         Valor fixo
         <input
           aria-label={"Valor fixo em " + nome}
-          type="number"
-          min="-999"
-          max="999"
+          type="text"
+          inputMode="text"
           placeholder="+0"
-          value={fixo}
-          onChange={(e) => mudar(e.target.value)}
+          maxLength={4}
+          value={texto}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (!/^[+-]?\d{0,3}$/.test(v)) return;
+            if (aplicar(Number(v) || 0, extras)) escrever(v);
+          }}
+          onBlur={() => escrever(String(fixo || ""))}
         />
       </label>
-      <label>
-        Extra
-        <select
-          aria-label={"Dado extra em " + nome}
-          value={dado}
-          onChange={(e) => escolher(e.target.value)}
-        >
-          {passos.map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-      </label>
       <button
-        type="button"
-        aria-label={"Adicionar dado em " + nome}
-        disabled={extras.length >= 10}
-        onClick={() => alterar([...extras, dado])}
+        onClick={() => {
+          if (aplicar(0, [])) escrever("");
+        }}
       >
-        +
+        Limpar
       </button>
+      <div className="total">
+        <span>Adicionar dado</span>
+        {passos.map((d) => (
+          <button
+            key={d}
+            disabled={extras.length >= 10}
+            aria-label={"Adicionar " + d + " em " + nome}
+            onClick={() => aplicar(fixo, [...extras, d])}
+          >
+            +{d}
+          </button>
+        ))}
+      </div>
       {extras.length > 0 && (
-        <div className="total">
+        <div className="total ativos">
           {extras.map((x, i) => (
             <button
-              type="button"
               key={i}
-              onClick={() => alterar(extras.filter((_, j) => i !== j))}
+              aria-label={"Remover " + x + " de " + nome}
+              onClick={() =>
+                aplicar(
+                  fixo,
+                  extras.filter((_, j) => i !== j),
+                )
+              }
             >
               {x} ×
             </button>
           ))}
         </div>
       )}
-      <div className="total">
-        <button
-          type="button"
-          onClick={() => {
-            if (salvar()) {
-              mudar("");
-              alterar([]);
-            }
-          }}
-        >
-          Limpar
-        </button>
-        <button type="submit" aria-label={"Salvar ajustes de " + nome}>
-          Salvar
-        </button>
-      </div>
-    </form>
+    </div>
   );
 }

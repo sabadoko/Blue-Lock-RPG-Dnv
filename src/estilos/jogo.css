@@ -512,8 +512,7 @@ main:has(> div:not([hidden]) .partida) {
   border: none;
 }
 .skill,
-.editor,
-.catalogo {
+.editor {
   background: #141a24;
   border: 1px solid #273041;
   padding: 14px;
@@ -530,8 +529,7 @@ main:has(> div:not([hidden]) .partida) {
   margin: 4px 0 0 16px;
   font-size: 11px;
 }
-.skill p,
-.catalogo p {
+.skill p {
   margin: 12px 0;
 }
 .skill > div {
@@ -540,12 +538,6 @@ main:has(> div:not([hidden]) .partida) {
 }
 .partida .usar {
   background: #245bc6;
-}
-.catalogo details {
-  margin: 10px 0;
-}
-.catalogo details ~ .nenhum {
-  display: none;
 }
 .efeito {
   display: block;
@@ -747,8 +739,8 @@ main:has(> div:not([hidden]) .partida) {
   padding: 5px 12px;
   min-height: 34px;
 }
-.partida .ajusteLocal button[type="submit"] {
-  background: #235dd1;
+.partida .ajusteLocal > button {
+  background: #29394f;
   color: white;
   margin-left: auto;
 }
@@ -765,4 +757,171 @@ main:has(> div:not([hidden]) .partida) {
 }
 .flash {
   pointer-events: none;
+}
+.partida .soma {
+  color: #b9c3d4;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ajusteLocal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 10px;
+  background: #101722;
+  border: 1px solid #273855;
+}
+.ajusteLocal .total span {
+  width: 100%;
+  font-size: 13px;
+  color: #bcc9dd;
+}
+.partida .ajusteLocal .total button {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.partida .ativos button {
+  color: #87e7e0;
+  background: #143344;
+}
+.partida .vitrine {
+  padding: 0;
+  width: min(680px, 94vw);
+  background: #0b1019;
+  border: 1px solid #304870;
+  scrollbar-color: #3a5378 #0b1019;
+  overscroll-behavior: contain;
+}
+body:has(.vitrine[open]) {
+  overflow: hidden;
+}
+.capaCatalogo {
+  background: linear-gradient(105deg, #101f39, #1345b1);
+  position: relative;
+  padding: 23px;
+  isolation: isolate;
+  overflow: hidden;
+}
+.capaCatalogo svg {
+  position: absolute;
+  right: 24px;
+  top: -20%;
+  height: 142%;
+  z-index: -1;
+}
+.capaCatalogo h3 {
+  font-size: clamp(25px, 4vw, 36px);
+  margin: 0;
+  text-shadow: 0 2px 6px #071127;
+}
+.partida .capaCatalogo button {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 23px;
+  line-height: 1;
+  background: #081428bd;
+}
+.ferramentas {
+  display: grid;
+  grid-template-columns: 1fr minmax(110px, 31%);
+  gap: 10px;
+  padding: 13px 18px 0;
+}
+.regime,
+.cartas {
+  padding: 0 18px;
+}
+.regime .livre {
+  margin: 12px 0;
+}
+.cartas {
+  padding-bottom: 18px;
+  display: grid;
+  gap: 10px;
+}
+.carta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 15px 18px;
+  background: linear-gradient(115deg, #182942, #121a27);
+  border-left: 3px solid #4488ff;
+}
+.carta h3 {
+  margin: 1px 0;
+  text-transform: none;
+  font-size: 24px;
+}
+.carta p {
+  grid-column: 1/-1;
+  margin: 2px 0;
+}
+.carta small {
+  font-size: 11px;
+}
+.partida .carta button {
+  background: #205bcd;
+  border-color: #3377ed;
+}
+.carta ~ .nenhum {
+  display: none;
+}
+.skill.novaSkill {
+  border-color: #4b8aff;
+}
+@media (max-width: 560px) {
+  .capaCatalogo svg {
+    opacity: 0.38;
+    right: -45px;
+  }
+  .capaCatalogo {
+    padding: 15px;
+  }
+  .ferramentas,
+  .cartas,
+  .regime {
+    padding-inline: 10px;
+  }
+  .carta {
+    grid-template-columns: 1fr;
+    padding: 11px;
+  }
+  .carta button {
+    grid-row: 3;
+    margin-top: 6px;
+  }
+}
+
+.partida .capaCatalogo svg {
+  height: 100%;
+  top: 0;
+  right: 0;
+}
+@media (max-width: 560px) {
+  .partida .capaCatalogo svg {
+    right: 0;
+    opacity: 0.28;
+  }
+}
+.cartas {
+  overflow: auto;
+  min-height: 0;
+}
+.vitrine[open] {
+  display: flex;
+  flex-direction: column;
+}
+.vitrine .capaCatalogo,
+.vitrine .ferramentas,
+.vitrine .regime {
+  flex-shrink: 0;
+}
+@media (max-height: 520px) {
+  .vitrine[open] {
+    display: block;
+  }
+  .cartas {
+    overflow: visible;
+  }
 }

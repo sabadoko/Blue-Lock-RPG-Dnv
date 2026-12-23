@@ -1,3 +1,7 @@
+## 0.4.2
+
+Catálogo com adição direta e edição opcional. Bônus individuais aplicados imediatamente e visíveis ao lado da perícia.
+
 ## 0.4.1
 
 Críticos pelos dois máximos, ajustes salvos por perícia, histórico de dez rolagens por página e evolução livre opcional.
