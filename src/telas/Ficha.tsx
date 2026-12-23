@@ -1,8 +1,8 @@
-import { resumoFormacao } from "./Criacao";
+import { Jogo } from "./Jogo";
 import { useState, useRef, useEffect } from "react";
 import { classes, ficha, type Personagem } from "../tipos";
-import { exportar, retrato } from "../servicos/local";
-import { PainelPersonagem } from "../componentes/PainelPersonagem";
+import { retrato } from "../servicos/local";
+
 export type Modo = "Importar" | "Editar" | "Abrir" | "Excluir";
 export function Ficha({
   p,
@@ -36,7 +36,12 @@ export function Ficha({
   const edita = tela === "Editar" || tela === "Importar";
   const { atual, maxima } = p.estamina;
   return (
-    <dialog ref={ref} aria-labelledby="titulo" onCancel={fechar}>
+    <dialog
+      className={tela === "Abrir" ? "partida" : ""}
+      ref={ref}
+      aria-labelledby="titulo"
+      onCancel={fechar}
+    >
       <div className="linha">
         <h2 id="titulo">
           {edita
@@ -93,6 +98,7 @@ export function Ficha({
                 "Confira o nome, a origem, até 3 armas de até 45 caracteres e a Estamina atual, que não pode ultrapassar a máxima.",
               );
             enviar(dados.data);
+            if (modo === "Abrir") ver("Abrir");
           }}
         >
           {p.formacao && (
@@ -152,6 +158,7 @@ export function Ficha({
             Nível
             <input
               name="nivel"
+              readOnly
               type="number"
               required
               min="1"
@@ -221,49 +228,7 @@ export function Ficha({
           </footer>
         </form>
       ) : (
-        <>
-          <div className="resumo">
-            <PainelPersonagem p={p} />
-          </div>
-          {(["Estamina", "Disparadas"] as const).map((x) => {
-            const est = x === "Estamina",
-              valor = est ? atual : (p.disparadas ?? 2),
-              max = est ? maxima : 2;
-            const mudar = (v: number) =>
-              enviar(
-                est
-                  ? { ...p, estamina: { atual: v, maxima } }
-                  : { ...p, disparadas: v },
-              );
-            return (
-              <div key={x} className="controle">
-                <strong>{x}</strong>
-                <button
-                  aria-label={"Gastar " + x}
-                  disabled={!valor}
-                  onClick={() => mudar(valor - 1)}
-                >
-                  −
-                </button>
-                {valor}/{max}
-                <button
-                  aria-label={"Restaurar " + x}
-                  disabled={valor >= max}
-                  onClick={() => mudar(valor + 1)}
-                >
-                  +
-                </button>
-              </div>
-            );
-          })}
-          {resumoFormacao(p)}
-          <footer>
-            <button onClick={() => exportar(p)}>Exportar JSON</button>
-            <button className="principal" onClick={() => ver("Editar")}>
-              Editar ficha
-            </button>
-          </footer>
-        </>
+        <Jogo p={p} salvar={gravar} editar={() => ver("Editar")} />
       )}
       {erro && (
         <p role="alert" className="perigo">

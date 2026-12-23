@@ -1,3 +1,4 @@
+import { gerais } from "../regras/jogo";
 import { useEffect, useRef, useState } from "react";
 import { classes, ficha, type Personagem } from "../tipos";
 import {
@@ -14,7 +15,7 @@ import {
 } from "../dados/criacao";
 import { retrato } from "../servicos/local";
 import "../estilos/criacao.css";
-const etapas = [
+const padrao = [
   "Identidade",
   "Formação",
   "Atributos",
@@ -94,7 +95,7 @@ export function Criacao({
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     area = useRef<HTMLDivElement>(null);
-  const [passo, ir] = useState(0),
+  const [indice, ir] = useState(0),
     [nome, nomear] = useState(""),
     [apelido, apelidar] = useState(""),
     [numero, numerar] = useState(""),
@@ -107,6 +108,12 @@ export function Criacao({
   const [livres, distribuir] = useState<Record<string, number>>({}),
     [arma, armar] = useState(""),
     [habilidade, aprender] = useState("");
+  const [geral, selecionar] = useState("");
+  const etapas =
+    bonus === "Básico"
+      ? padrao
+      : [...padrao.slice(0, 2), "Geral", ...padrao.slice(2)];
+  const passo = padrao.indexOf(etapas[indice]);
   useEffect(() => {
     const d = dialog.current!;
     d.showModal();
@@ -131,18 +138,23 @@ export function Criacao({
     total - Object.keys(grupo).reduce((s, k) => s + (livres[k] ?? 0), 0);
   const atr = restantes(talentos, base.atributos),
     per = restantes(pericias, base.pericias);
-  const falta = [
-    !nome.trim()
-      ? "Informe o nome do jogador."
-      : numero && !/^\d{1,2}$/.test(numero)
-        ? "Use uma camisa de 0 a 99."
-        : "",
-    treinos.includes("") ? "Escolha uma perícia de cada grupo." : "",
-    atr ? "Distribua os 3 pontos." : "",
-    per ? "Distribua os 5 pontos." : "",
-    !habilidade ? "Escolha a arma e uma habilidade inicial." : "",
-    "",
-  ][passo];
+  const falta =
+    passo === -1
+      ? !geral
+        ? "Escolha uma habilidade geral."
+        : ""
+      : [
+          !nome.trim()
+            ? "Informe o nome do jogador."
+            : numero && !/^\d{1,2}$/.test(numero)
+              ? "Use uma camisa de 0 a 99."
+              : "",
+          treinos.includes("") ? "Escolha uma perícia de cada grupo." : "",
+          atr ? "Distribua os 3 pontos." : "",
+          per ? "Distribua os 5 pontos." : "",
+          !habilidade ? "Escolha a arma e uma habilidade inicial." : "",
+          "",
+        ][passo];
   const dados = {
     id: "rascunho",
     nome: nome.trim(),
@@ -155,15 +167,20 @@ export function Criacao({
     armas: [arma],
     estamina: { atual: base.estamina, maxima: base.estamina },
     disparadas: base.disparadas,
-    formacao: { pontos, treinos, habilidade, beneficio: bonus },
+    formacao: {
+      pontos,
+      treinos,
+      habilidade,
+      beneficio: bonus === "Básico" ? bonus : geral,
+    },
   };
   function avancar() {
     if (falta) {
       avisar(falta);
       return;
     }
-    if (passo < 5) {
-      ir(passo + 1);
+    if (indice < etapas.length - 1) {
+      ir(indice + 1);
       return;
     }
     try {
@@ -214,7 +231,9 @@ export function Criacao({
     >
       <div className="topo">
         <strong>Nova ficha</strong>
-        <span>ETAPA 0{passo + 1} / 06</span>
+        <span>
+          ETAPA 0{indice + 1} / 0{etapas.length}
+        </span>
         <button aria-label="Cancelar criação" onClick={sair}>
           ×
         </button>
@@ -223,10 +242,10 @@ export function Criacao({
         {etapas.map((e, i) => (
           <li
             key={e}
-            aria-current={i === passo ? "step" : undefined}
-            className={i <= passo ? "feito" : ""}
+            aria-current={i === indice ? "step" : undefined}
+            className={i <= indice ? "feito" : ""}
           >
-            <button disabled={i >= passo} onClick={() => ir(i)}>
+            <button disabled={i >= indice} onClick={() => ir(i)}>
               {e}
             </button>
           </li>
@@ -283,7 +302,38 @@ export function Criacao({
           </div>
         </aside>
         <section className="etapa" key={passo} onClick={() => avisar("")}>
-          <h2>{titulos[passo]}</h2>
+          <h2>{titulos[passo] ?? "Habilidade geral"}</h2>
+          {passo === -1 && (
+            <>
+              <p>
+                Jogador de Base concede uma escolha gratuita no lugar do bônus
+                de +1d4. Você continua com a habilidade inicial da sua Arma.
+              </p>
+              {gerais.map((g, i) => (
+                <button
+                  className="tecnica"
+                  key={g}
+                  aria-pressed={geral === g}
+                  onClick={() => selecionar(g)}
+                >
+                  <strong>{g}</strong>
+                  <p>
+                    {
+                      [
+                        "Combine passes entre três jogadores.",
+                        "Passe e se desmarque para receber a devolução.",
+                        "Deixe a bola passar para um companheiro.",
+                      ][i]
+                    }
+                  </p>
+                </button>
+              ))}
+              <p className="nota">
+                Os efeitos mecânicos ainda estão em definição. Você poderá
+                registrar as regras da mesa na ficha.
+              </p>
+            </>
+          )}
           {passo === 0 && (
             <>
               <p>
@@ -410,11 +460,7 @@ export function Criacao({
                   Em vez do bônus, você pode escolher uma habilidade geral.
                   <select value={bonus} onChange={(e) => optar(e.target.value)}>
                     <option value="Básico">O Básico Bem Feito</option>
-                    {["Triangulação", "Um-Dois", "Corta-Luz"].map((x) => (
-                      <option key={x} value={x}>
-                        {x} (efeito em definição)
-                      </option>
-                    ))}
+                    <option value="Geral">Escolher uma habilidade geral</option>
                   </select>
                 </label>
               </div>
@@ -507,7 +553,7 @@ export function Criacao({
         </section>
       </div>
       <footer>
-        {passo > 0 && <button onClick={() => ir(passo - 1)}>← Voltar</button>}
+        {indice > 0 && <button onClick={() => ir(indice - 1)}>← Voltar</button>}
         <span role="alert">{erro}</span>
         <button disabled={ocupado} className="principal" onClick={avancar}>
           {passo === 5 ? "Salvar ficha" : "Continuar →"}

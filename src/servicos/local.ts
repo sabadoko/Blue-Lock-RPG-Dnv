@@ -30,7 +30,7 @@ export function exportar(p: Personagem) {
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
 export async function importar(file: File) {
-  if (file.size > 250000) throw Error();
+  if (file.size > 1200000) throw Error();
   const { personagem } = backup.parse(JSON.parse(await file.text()));
   return { ...personagem, id: crypto.randomUUID() };
 }

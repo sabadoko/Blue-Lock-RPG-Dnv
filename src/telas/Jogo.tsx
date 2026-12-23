@@ -1,0 +1,585 @@
+import { useState } from "react";
+import {
+  arsenal,
+  efeitos,
+  talentos,
+  tecnicas,
+  beneficio,
+  quadradao,
+  base,
+} from "../dados/criacao";
+import { ganhos, passos, rolar, gerais } from "../regras/jogo";
+import { ficha, type Personagem, type Tecnica } from "../tipos";
+import { exportar } from "../servicos/local";
+import "../estilos/jogo.css";
+
+const secoes = ["Jogar", "Habilidades", "Evolução", "Notas"];
+const nova: Tecnica = { nome: "", texto: "", tipo: "Ativa", custo: 0, ph: 0 };
+function tecnica(nome: string, tipo: string): Tecnica {
+  return {
+    nome,
+    tipo,
+    ph: 0,
+    custo: Number(tipo.match(/(\d+) EST/)?.[1] ?? 0),
+    texto: Object.hasOwn(efeitos, nome)
+      ? efeitos[nome]
+      : "Efeito em definição.",
+  };
+}
+function iniciais(p: Personagem) {
+  const a = p.armas[0],
+    f = p.formacao,
+    lista: Tecnica[] = [];
+  if (f && Object.hasOwn(arsenal, a)) {
+    const arma = arsenal[a];
+    lista.push(tecnica(arma.passiva, "Inerente"));
+    if (Object.hasOwn(arma.opcoes, f.habilidade))
+      lista.push(tecnica(f.habilidade, arma.opcoes[f.habilidade]));
+  }
+  if (f && f.beneficio !== "Básico")
+    lista.push(tecnica(f.beneficio, "Geral · Origem"));
+  return lista;
+}
+type Props = {
+  p: Personagem;
+  salvar: (p: Personagem) => void;
+  editar: () => void;
+};
+type Registro = { nome: string } & ReturnType<typeof rolar>;
+export function Jogo({ p, salvar, editar }: Props) {
+  const [aba, mudar] = useState(0),
+    [aviso, msg] = useState(""),
+    [dt, alvo] = useState(""),
+    [mod, ajuste] = useState(""),
+    [extra, bonus] = useState("");
+  const [historico, anotar] = useState<Registro[]>([]);
+  const [editor, abrir] = useState<{ i: number; t: Tecnica }>();
+  const [manual, alternar] = useState(false);
+  const dados = p.dados ?? p.formacao?.pontos ?? {};
+  const lista = p.repertorio ?? iniciais(p);
+  const { atual, maxima } = p.estamina,
+    d = p.disparadas ?? 2;
+  const gastos = p.gastos ?? { atributos: 0, pericias: 0 };
+  const disponivel = ganhos(p.nivel);
+  const ph = disponivel.ph - lista.reduce((s, t) => s + t.ph, 0);
+  const catalogo = Object.hasOwn(arsenal, p.armas[0])
+    ? arsenal[p.armas[0]].opcoes
+    : {};
+  const opcoes = [
+    ...Object.entries(catalogo).map(([k, v]) => tecnica(k, v)),
+    ...gerais.map((g) => tecnica(g, "Geral")),
+  ].filter((t) => !lista.some((x) => x.nome === t.nome));
+  function gravar(
+    delta: Partial<Personagem>,
+    texto = "Salvo neste navegador.",
+  ) {
+    try {
+      salvar(ficha.parse({ ...p, ...delta }));
+      msg(texto);
+      return true;
+    } catch (e) {
+      msg(
+        e instanceof Error && e.name !== "ZodError"
+          ? e.message
+          : "Confira os valores da ficha.",
+      );
+      return false;
+    }
+  }
+  function teste(a: string, k?: string) {
+    if (
+      (dt && (!Number.isInteger(+dt) || +dt < 1)) ||
+      (mod && !Number.isInteger(+mod))
+    ) {
+      msg("Use uma DT inteira positiva e um modificador inteiro.");
+      return;
+    }
+    const pool = [passos[dados[a] ?? 0]];
+    if (k) pool.push(passos[dados[k] ?? 0]);
+    if (extra) pool.push(extra);
+    if (window.innerWidth <= 760)
+      document.querySelector(".rolagem")?.scrollIntoView({ block: "start" });
+    const r = rolar(pool, Number(mod), dt ? Number(dt) : undefined);
+    if (!k) r.critico = false;
+    anotar([{ nome: k || a, ...r }, ...historico].slice(0, 20));
+    msg("");
+  }
+  const grupos = Object.keys(talentos);
+  const resultado = historico[0];
+  function registro(r: Registro) {
+    return (
+      <div className="placa">
+        <div>
+          <strong>{r.nome}</strong> {r.critico && <em>CRÍTICO</em>}
+          <p>{r.detalhes}</p>
+          {r.resultado}
+        </div>
+        <b>{r.total}</b>
+      </div>
+    );
+  }
+  const seguinte = ganhos(p.nivel + 1),
+    mais = seguinte.estamina - disponivel.estamina;
+  function subir() {
+    if (
+      p.nivel >= 12 ||
+      !confirm("Confirmar avanço para o nível " + (p.nivel + 1) + "?")
+    )
+      return;
+    gravar(
+      {
+        nivel: p.nivel + 1,
+        estamina: {
+          atual: Math.min(99, atual + mais),
+          maxima: Math.min(99, maxima + mais),
+        },
+      },
+      "Nível " + (p.nivel + 1) + " alcançado.",
+    );
+  }
+  function recurso(est: boolean) {
+    const n = est ? atual : d,
+      max = est ? maxima : 2,
+      nome = est ? "Estamina" : "Disparadas";
+    const ajustar = (v: number) =>
+      gravar(est ? { estamina: { atual: v, maxima } } : { disparadas: v });
+    return (
+      <div className="medidor">
+        <div>
+          <small>{nome}</small>
+          <progress value={n} max={max} />
+        </div>
+        <button
+          disabled={n === 0}
+          aria-label={"Gastar " + nome}
+          onClick={() => ajustar(n - 1)}
+        >
+          −
+        </button>
+        <b>
+          {n}/{max}
+        </b>
+        <button
+          disabled={n === max}
+          aria-label={"Restaurar " + nome}
+          onClick={() => ajustar(n + 1)}
+        >
+          +
+        </button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="faixa">
+        {p.foto ? <img src={p.foto} alt="" /> : <b>{p.camisa ?? "–"}</b>}
+        <div>
+          <small>
+            NÍVEL {p.nivel}　/　{p.classe}
+          </small>
+          <h2>{p.nome}</h2>
+          <p>{[p.apelido, p.origem, ...p.armas].filter(Boolean).join(" · ")}</p>
+        </div>
+        <button onClick={editar}>Editar ficha</button>
+        <button onClick={() => exportar(p)}>Exportar JSON</button>
+      </div>
+      <div className="rec">
+        {recurso(true)}
+        {recurso(false)}
+      </div>
+      <div className="abas">
+        {secoes.map((k, i) => (
+          <button
+            key={k}
+            aria-pressed={aba === i}
+            onClick={() => {
+              mudar(i);
+              msg("");
+            }}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      <div className="retorno" role="status">
+        {aviso}
+      </div>
+      {aba === 0 && (
+        <div className="campoDados">
+          <section className="rolagem">
+            <h3>Teste rápido</h3>
+            <div className="opTeste">
+              <label>
+                DT
+                <input
+                  type="number"
+                  placeholder="Livre"
+                  min="1"
+                  value={dt}
+                  onChange={(e) => alvo(e.target.value)}
+                />
+              </label>
+              <label>
+                Ajuste
+                <input
+                  type="number"
+                  placeholder="+0"
+                  value={mod}
+                  onChange={(e) => ajuste(e.target.value)}
+                />
+              </label>
+              <label>
+                Extra
+                <select value={extra} onChange={(e) => bonus(e.target.value)}>
+                  <option value="">Sem</option>
+                  {passos.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div aria-live="polite">
+              {resultado ? (
+                registro(resultado)
+              ) : (
+                <p>
+                  Toque numa perícia para somar os dados dela e do atributo.
+                  Toque no atributo para rolá-lo sozinho.
+                </p>
+              )}
+            </div>
+            <details>
+              <summary>Histórico da sessão ({historico.length})</summary>
+              {historico.map((r, i) => (
+                <div key={i}>{registro(r)}</div>
+              ))}
+            </details>
+            <details>
+              <summary>Regras e recursos</summary>
+              <p>
+                DT, ajuste e dado extra ficam ativos até você mudar. Só
+                verificamos crítico quando atributo e perícia têm um dado cada.
+              </p>
+              <button
+                onClick={() => {
+                  alvo("");
+                  ajuste("");
+                  bonus("");
+                }}
+              >
+                Limpar ajustes
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm("Restaurar Estamina e Disparadas?"))
+                    gravar({
+                      estamina: { atual: maxima, maxima },
+                      disparadas: 2,
+                    });
+                }}
+              >
+                Nova partida
+              </button>
+            </details>
+          </section>
+          <div className="grupos">
+            {grupos.map((a) => (
+              <section key={a}>
+                <button
+                  className="atrib"
+                  title={talentos[a]}
+                  onClick={() => teste(a)}
+                >
+                  {a}
+                  <b>{passos[dados[a] ?? 0]}</b>
+                </button>
+                {Object.entries(tecnicas[a]).map(([k, v]) => (
+                  <button title={v} key={k} onClick={() => teste(a, k)}>
+                    {k}
+                    <b>{passos[dados[k] ?? 0]}</b>
+                  </button>
+                ))}
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
+      {aba === 1 && (
+        <>
+          <div className="secao">
+            <h3>Repertório · {ph} PH</h3>
+            <button
+              className="principal"
+              onClick={() => abrir({ i: -1, t: nova })}
+            >
+              + Adicionar habilidade
+            </button>
+          </div>
+          {editor && (
+            <form
+              className="editor"
+              key={editor.i}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const t = { ...editor.t, nome: editor.t.nome.trim() };
+                if (
+                  !t.nome ||
+                  lista.some(
+                    (x, i) =>
+                      i !== editor.i &&
+                      x.nome.toLowerCase() === t.nome.toLowerCase(),
+                  )
+                ) {
+                  msg("Escolha um nome único.");
+                  return;
+                }
+                if (t.ph > ph + (lista[editor.i]?.ph ?? 0)) {
+                  msg("PH insuficientes.");
+                  return;
+                }
+                if (
+                  gravar({
+                    repertorio:
+                      editor.i < 0
+                        ? [...lista, t]
+                        : lista.map((x, i) => (i === editor.i ? t : x)),
+                  })
+                )
+                  abrir(undefined);
+              }}
+            >
+              {editor.i < 0 && (
+                <label className="total">
+                  Catálogo ou criação livre
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const t = opcoes.find((x) => x.nome === e.target.value);
+                      abrir({ i: -1, t: t ? { ...t, ph: 1 } : nova });
+                    }}
+                  >
+                    <option value="">Personalizada</option>
+                    {opcoes.map((t) => (
+                      <option key={t.nome}>{t.nome}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {(["nome", "tipo", "custo", "ph", "texto"] as const).map(
+                (campo, i) => {
+                  const num = i === 2 || i === 3;
+                  const change = (v: string) =>
+                    abrir({
+                      ...editor,
+                      t: { ...editor.t, [campo]: num ? Number(v) : v },
+                    });
+                  return (
+                    <label key={campo} className={i === 4 ? "total" : ""}>
+                      {
+                        [
+                          "Nome",
+                          "Tipo / execução",
+                          "Custo de Estamina",
+                          "PH investidos",
+                          "Efeito",
+                        ][i]
+                      }
+                      {i === 4 ? (
+                        <textarea
+                          maxLength={1200}
+                          value={editor.t.texto}
+                          onChange={(e) => change(e.target.value)}
+                        />
+                      ) : (
+                        <input
+                          required
+                          type={num ? "number" : "text"}
+                          value={editor.t[campo]}
+                          maxLength={i ? 80 : 70}
+                          min={0}
+                          max={i === 3 ? 11 : 99}
+                          onChange={(e) => change(e.target.value)}
+                        />
+                      )}
+                    </label>
+                  );
+                },
+              )}
+              <footer>
+                <button type="button" onClick={() => abrir(undefined)}>
+                  Cancelar
+                </button>
+                <button className="principal">Salvar habilidade</button>
+              </footer>
+            </form>
+          )}
+          <p>
+            Usar desconta a Estamina. Resolva o efeito na mesa. A edição manual
+            permite ajustar o custo e os PH.
+          </p>
+          {lista.map((t, i) => (
+            <section className="skill" key={i}>
+              <small>
+                {t.tipo} · {t.ph} PH
+              </small>
+              <h3>{t.nome}</h3>
+              <p>{t.texto}</p>
+              <div>
+                <button
+                  onClick={() => {
+                    abrir({ i, t });
+                    setTimeout(
+                      () =>
+                        document
+                          .querySelector(".editor")
+                          ?.scrollIntoView({ block: "center" }),
+                      0,
+                    );
+                  }}
+                >
+                  Editar
+                </button>
+                <button
+                  className="perigo"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Remover " + t.nome + " e devolver os PH investidos?",
+                      ) &&
+                      gravar({ repertorio: lista.filter((_, j) => i !== j) })
+                    )
+                      abrir(undefined);
+                  }}
+                >
+                  Remover
+                </button>
+                {t.custo > 0 && (
+                  <button
+                    className="usar"
+                    disabled={atual < t.custo}
+                    onClick={() =>
+                      gravar(
+                        { estamina: { atual: atual - t.custo, maxima } },
+                        t.nome + " • −" + t.custo + " EST",
+                      )
+                    }
+                  >
+                    {atual < t.custo ? "Falta Estamina" : "Usar"} · {t.custo}{" "}
+                    EST
+                  </button>
+                )}
+              </div>
+            </section>
+          ))}
+          {p.origem === base.origem && (
+            <section className="skill">
+              <small>ORIGEM</small>
+              <h3>{base.origem}</h3>
+              {p.formacao?.beneficio === "Básico" && (
+                <p>{beneficio(p.classe)}</p>
+              )}
+              <p>{quadradao}</p>
+            </section>
+          )}
+        </>
+      )}
+      {aba === 2 && (
+        <>
+          <div className="secao">
+            <h3>Nível {p.nivel} / 12</h3>
+            {p.nivel < 12 && (
+              <button className="principal" onClick={subir}>
+                Subir de nível
+              </button>
+            )}
+          </div>
+          {p.nivel < 12 && (
+            <p>
+              Próximo nível • +1 PH {mais > 0 && " · +2 EST"}
+              {seguinte.atributos > disponivel.atributos && " · +1 atributo"}
+              {seguinte.pericias > disponivel.pericias && " · +1 perícia"}
+            </p>
+          )}
+          <div className="nota">
+            Disponíveis • {ph} PH · {disponivel.atributos - gastos.atributos} de
+            atributo · {disponivel.pericias - gastos.pericias} de perícia
+          </div>
+          <p>
+            Use PH na aba Habilidades. Os botões + sobem um passo com os pontos
+            disponíveis.
+          </p>
+          <label className="livre">
+            <input
+              type="checkbox"
+              checked={manual}
+              onChange={() => alternar(!manual)}
+            />{" "}
+            Correção manual dos dados sem gastar pontos
+          </label>
+          <div className="grupos">
+            {grupos.map((a) => (
+              <section key={a}>
+                {[a, ...Object.keys(tecnicas[a])].map((k) => {
+                  const tipo = a === k ? "atributos" : "pericias",
+                    n = dados[k] ?? 0;
+                  return (
+                    <div key={k}>
+                      {k}
+                      {manual ? (
+                        <select
+                          aria-label={k}
+                          value={n}
+                          onChange={(e) =>
+                            gravar({
+                              dados: { ...dados, [k]: Number(e.target.value) },
+                            })
+                          }
+                        >
+                          {passos.map((v, i) => (
+                            <option key={v} value={i}>
+                              {v}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <>
+                          <b>{passos[n]}</b>
+                          <button
+                            aria-label={"Melhorar " + k}
+                            disabled={
+                              n >= 8 || gastos[tipo] >= disponivel[tipo]
+                            }
+                            onClick={() =>
+                              gravar({
+                                dados: { ...dados, [k]: n + 1 },
+                                gastos: { ...gastos, [tipo]: gastos[tipo] + 1 },
+                              })
+                            }
+                          >
+                            +
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+      <div hidden={aba !== 3}>
+        <label>
+          Anotações do jogador
+          <textarea
+            rows={9}
+            maxLength={6000}
+            value={p.notas ?? ""}
+            onChange={(e) => gravar({ notas: e.target.value })}
+            placeholder="Rivalidades, objetivos e lembretes da sessão…"
+          />
+        </label>
+      </div>
+    </>
+  );
+}

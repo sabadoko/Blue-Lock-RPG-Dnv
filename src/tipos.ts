@@ -5,7 +5,26 @@ export const classes = [
   "Zagueiro",
   "Goleiro",
 ] as const;
+const tecnica = z.object({
+  nome: z.string().trim().min(1).max(70),
+  texto: z.string().max(1200),
+  tipo: z.string().max(80),
+  custo: z.number().int().min(0).max(99),
+  ph: z.number().int().min(0).max(11),
+});
+export type Tecnica = z.infer<typeof tecnica>;
 export const ficha = z.object({
+  dados: z
+    .record(z.string().max(50), z.number().int().min(0).max(8))
+    .optional(),
+  gastos: z
+    .object({
+      atributos: z.number().int().min(0).max(3),
+      pericias: z.number().int().min(0).max(3),
+    })
+    .optional(),
+  repertorio: z.array(tecnica).max(60).optional(),
+  notas: z.string().max(6000).optional(),
   formacao: z
     .object({
       treinos: z.array(z.string().max(40)).length(2),
