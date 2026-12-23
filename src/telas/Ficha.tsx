@@ -1,4 +1,3 @@
-import { Jogo } from "./Jogo";
 import { useState, useRef, useEffect } from "react";
 import { classes, ficha, type Personagem } from "../tipos";
 import { retrato } from "../servicos/local";
@@ -16,7 +15,7 @@ export function Ficha({
   gravar: (p: Personagem, excluir?: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [tela, ver] = useState(modo);
+  const tela = modo;
   const [foto, setFoto] = useState(p.foto);
   const [erro, msg] = useState("");
   const [ocupado, busy] = useState(false);
@@ -36,12 +35,7 @@ export function Ficha({
   const edita = tela === "Editar" || tela === "Importar";
   const { atual, maxima } = p.estamina;
   return (
-    <dialog
-      className={tela === "Abrir" ? "partida" : ""}
-      ref={ref}
-      aria-labelledby="titulo"
-      onCancel={fechar}
-    >
+    <dialog ref={ref} aria-labelledby="titulo" onCancel={fechar}>
       <div className="linha">
         <h2 id="titulo">
           {edita
@@ -98,7 +92,6 @@ export function Ficha({
                 "Confira o nome, a origem, até 3 armas de até 45 caracteres e a Estamina atual, que não pode ultrapassar a máxima.",
               );
             enviar(dados.data);
-            if (modo === "Abrir") ver("Abrir");
           }}
         >
           {p.formacao && (
@@ -227,9 +220,7 @@ export function Ficha({
             </button>
           </footer>
         </form>
-      ) : (
-        <Jogo p={p} salvar={gravar} editar={() => ver("Editar")} />
-      )}
+      ) : null}
       {erro && (
         <p role="alert" className="perigo">
           {erro}

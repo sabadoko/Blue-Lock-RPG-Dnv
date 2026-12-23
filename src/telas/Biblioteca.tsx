@@ -1,3 +1,4 @@
+import { Jogo } from "./Jogo";
 import { Criacao } from "./Criacao";
 import { useRef, useState } from "react";
 import { Icone } from "../componentes/Icone";
@@ -8,6 +9,7 @@ import { carregar, salvar, exportar, importar } from "../servicos/local";
 import { Ficha, type Modo } from "./Ficha";
 
 export function Biblioteca() {
+  const [editando, editar] = useState(false);
   const [criando, criarNova] = useState(false);
   const [lista, setLista] = useState(carregar);
   const [exemplos, mostrar] = useState(false);
@@ -30,6 +32,7 @@ export function Biblioteca() {
         ? lista.map((x) => (x.id === p.id ? p : x))
         : [...lista, p];
     salvar(lista, nova);
+    editar(false);
     setLista(nova);
     criarNova(false);
     mostrar(false);
@@ -50,8 +53,30 @@ export function Biblioteca() {
       } catch (e) {
         msg((e as Error).message);
       }
-    } else abrir({ p, modo: a });
+    } else {
+      if (a === "Abrir") window.scrollTo(0, 0);
+      abrir({ p, modo: a });
+    }
   }
+  if (janela?.modo === "Abrir")
+    return (
+      <>
+        <Jogo
+          p={janela.p}
+          salvar={gravar}
+          editar={() => editar(true)}
+          fechar={() => abrir(undefined)}
+        />
+        {editando && (
+          <Ficha
+            p={janela.p}
+            modo="Editar"
+            fechar={() => editar(false)}
+            gravar={gravar}
+          />
+        )}
+      </>
+    );
   const criar = () => criarNova(true);
   return (
     <>

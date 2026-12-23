@@ -1,3 +1,7 @@
+## 0.4.0
+
+Ficha em página dedicada com diagrama de atributos, arte vetorial para Chute Direto, catálogo filtrável e atalhos no celular. O histórico de rolagens e o lembrete de efeitos duram enquanto a ficha estiver aberta.
+
 ## 0.3.0
 
 Ficha jogável com rolagens locais, habilidades editáveis, controle de recursos, evolução e notas. Etapa condicional para habilidades gerais na criação.

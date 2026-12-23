@@ -1,22 +1,3 @@
-.partida {
-  width: 980px;
-  max-width: 96vw;
-  height: min(865px, 94dvh);
-  max-height: 96dvh;
-  padding: 22px 30px;
-  scrollbar-color: #425071 #10141d;
-}
-.partida .linha {
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-.partida .linha h2 {
-  font: 600 12px var(--corpo);
-  color: #a6b7cd;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-}
 .partida h3 {
   font: italic 800 25px var(--titulo);
   margin: 6px 0;
@@ -32,11 +13,10 @@
   letter-spacing: 1px;
   text-transform: uppercase;
 }
-.faixa,
+
 .rec,
 .medidor,
 .abas,
-.campoDados,
 .secao,
 .skill > div,
 .opTeste,
@@ -45,34 +25,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.faixa {
-  padding: 12px 16px;
-  background: linear-gradient(118deg, #173869, #122039 55%, #152135);
-  border-left: 4px solid #418cff;
-}
-.faixa img,
-.faixa > b {
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: #0c1628;
-  object-fit: cover;
-  display: grid;
-  place-items: center;
-  font: italic 800 36px var(--titulo);
-}
-.faixa > div,
-.medidor,
-.medidor > div,
-.opTeste label,
-.placa div {
-  flex: 1;
-  min-width: 0;
-}
-.faixa p,
-.placa p {
-  margin: 2px 0;
 }
 .partida button:not(.principal) {
   padding: 8px 12px;
@@ -86,78 +38,8 @@
   background: #264b86;
   color: white;
 }
-.partida .linha button {
-  border: none;
-  background: none;
-  font-size: 23px;
-}
-.rec {
-  padding: 16px 0;
-  gap: 32px;
-}
 .medidor {
   gap: 8px;
-}
-.medidor progress {
-  display: block;
-  width: 100%;
-  height: 9px;
-  accent-color: #448aff;
-  border: none;
-  background: #314058;
-  margin-top: 4px;
-}
-.medidor progress::-webkit-progress-value {
-  background: #448aff;
-}
-.medidor progress::-webkit-progress-bar {
-  background: #314058;
-}
-.medidor b {
-  min-width: 43px;
-  text-align: center;
-}
-.partida .abas {
-  border-bottom: 1px solid #34435b;
-  gap: 2px;
-}
-.partida .abas button {
-  background: transparent;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  color: #9faec5;
-  padding: 10px 18px;
-}
-.partida .abas [aria-pressed="true"] {
-  color: white;
-  border-color: #4389ff;
-  background: #15233a;
-}
-.retorno {
-  color: #9abfff;
-  font-size: 13px;
-  min-height: 28px;
-  padding-top: 4px;
-}
-.campoDados {
-  align-items: start;
-  flex-direction: row-reverse;
-  gap: 20px;
-}
-.rolagem {
-  width: 32%;
-  background: #172235;
-  padding: 14px;
-  position: sticky;
-  top: 0;
-}
-.opTeste {
-  gap: 5px;
-  margin: 14px 0;
-}
-.opTeste input,
-.opTeste select {
-  padding: 9px 4px;
 }
 .grupos {
   display: grid;
@@ -215,15 +97,6 @@
   font: italic 800 40px var(--titulo);
   color: white;
 }
-.rolagem summary {
-  cursor: pointer;
-  margin-top: 10px;
-  font-size: 14px;
-}
-.rolagem details {
-  max-height: 200px;
-  overflow: auto;
-}
 .secao {
   justify-content: space-between;
   flex-wrap: wrap;
@@ -255,68 +128,567 @@
   border: 1px solid #344054;
   margin-top: 6px;
 }
-@media (max-width: 760px) {
-  .partida {
-    width: 100%;
-    max-width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
-    padding: 8px 14px 40px;
+body:has(main > div:not([hidden]) .partida) .nav {
+  display: none;
+}
+main:has(> div:not([hidden]) .partida) {
+  margin: auto;
+  max-width: 1530px;
+  padding: 0 clamp(14px, 3vw, 54px) 40px;
+}
+.partida {
+  overflow-wrap: anywhere;
+  background: radial-gradient(ellipse at 20% 0%, #0c183066, transparent 56%);
+}
+.topoJogo,
+.pista,
+.pericia,
+.barraEst,
+.atalhos {
+  display: flex;
+  align-items: center;
+}
+.topoJogo {
+  gap: 10px;
+  padding: 17px 0;
+  border-bottom: 1px solid #27303d;
+  margin-bottom: 20px;
+}
+.topoJogo span {
+  margin-right: auto;
+  letter-spacing: 2.4px;
+  font-size: 11px;
+  color: #8291aa;
+  border-left: 1px solid #34435b;
+  padding-left: 20px;
+}
+.partida .topoJogo button:first-child {
+  background: none;
+  border: none;
+  padding-left: 0;
+  color: #a2c4ff;
+  margin-right: 6px;
+}
+.quadra {
+  display: grid;
+  grid-template-columns: 0.91fr 1fr 1.32fr;
+  gap: clamp(14px, 1.6vw, 30px);
+  align-items: start;
+}
+.quadra > section {
+  min-width: 0;
+}
+#atleta,
+#testes {
+  background: #10141c;
+  border: 1px solid #252d39;
+}
+.perfilJogo {
+  padding: 28px 20px 19px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(
+    113deg,
+    #12203b 30%,
+    #1c438e 77%,
+    #1862f8 77% 80%,
+    #153976 80% 84%,
+    #2260df 84%
+  );
+}
+.perfilJogo:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    120deg,
+    transparent 0 4px,
+    #060b191f 4px 5px
+  );
+}
+.numero {
+  position: absolute;
+  right: 3%;
+  top: -28px;
+  font: italic 800 163px/1 var(--titulo);
+  color: transparent;
+  -webkit-text-stroke: 1.6px #adccff83;
+  z-index: -1;
+}
+.perfilJogo img {
+  height: 64px;
+  width: 64px;
+  object-fit: cover;
+  float: left;
+  margin: 0 14px 6px 0;
+  clip-path: polygon(50% 0, 100% 30%, 86% 100%, 14% 100%, 0 30%);
+}
+.perfilJogo h2,
+.arma h3 {
+  font-size: clamp(34px, 3.1vw, 52px);
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px #070a21;
+  margin: 4px 0;
+}
+.perfilJogo p {
+  color: #d1dffa;
+  margin: 0;
+}
+.radar {
+  position: relative;
+  width: min(98%, 310px);
+  height: 255px;
+  margin: 22px auto;
+  background: radial-gradient(circle, #14326977, transparent 67%);
+}
+.radar > svg {
+  width: 100%;
+  height: 100%;
+}
+.radar i,
+.partida button.eixo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.radar i {
+  width: 48px;
+  color: #78b4ff;
+  filter: drop-shadow(0 0 12px #156dfa);
+}
+.partida button.eixo {
+  background: #111d31;
+  border: 1px solid #304567;
+  color: #adcbfc;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 11px;
+  width: 76px;
+  padding: 4px 2px;
+}
+.eixo b,
+.pista b {
+  display: block;
+  font: italic 800 25px/1.1 var(--titulo);
+  color: white;
+}
+.partida .eixo.eixo0 {
+  top: 11%;
+}
+.partida .eixo.eixo1 {
+  left: 84%;
+}
+.partida .eixo.eixo2 {
+  top: 89%;
+}
+.partida .eixo.eixo3 {
+  left: 16%;
+}
+.rec {
+  display: grid;
+  padding: 12px 18px;
+  gap: 10px;
+  border-block: 1px solid #252d39;
+}
+.medidor > div {
+  flex: 1;
+}
+.barraEst {
+  gap: 2px;
+  transform: skew(-13deg);
+  margin: 5px 0;
+}
+.barraEst i {
+  height: 9px;
+  flex: 1;
+  background: #293345;
+}
+.barraEst .aceso {
+  background: #4187ff;
+}
+.medidor + .medidor .aceso {
+  background: #5ad6e5;
+}
+.medidor b {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #889aba;
+}
+.medidor input {
+  width: 28px;
+  appearance: textfield;
+  text-align: center;
+  background: none;
+  border: 0;
+  color: white;
+  font-weight: bold;
+  padding: 0;
+  margin: 0;
+}
+.medidor input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.partida .medidor button {
+  padding: 0;
+  width: 30px;
+  min-height: 32px;
+  font-size: 19px;
+}
+.pista {
+  justify-content: space-around;
+  text-align: center;
+  padding: 17px 0;
+  color: #99aac4;
+  font-size: 14px;
+}
+.partida button.reset {
+  width: 100%;
+  background: #161f2d;
+  border: none;
+  color: #abbee0;
+}
+#testes {
+  padding: 12px 18px;
+}
+.partida h3 {
+  text-transform: uppercase;
+}
+.opTeste {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.opTeste label {
+  flex: 1;
+  font-size: 13px;
+}
+.opTeste input,
+.opTeste select {
+  padding: 6px 8px;
+  background: #0c1017;
+}
+.bloco small {
+  display: block;
+  background: linear-gradient(90deg, #192c49, transparent);
+  padding: 5px 10px;
+  border-left: 2px solid var(--azul);
+  margin-top: 7px;
+}
+.pericia {
+  border-bottom: 1px solid #212937;
+  align-items: start;
+}
+.pericia details {
+  flex: 1;
+}
+.partida summary {
+  cursor: pointer;
+  list-style: none;
+}
+.partida summary::-webkit-details-marker {
+  display: none;
+}
+.partida summary:before {
+  content: "›";
+  color: #7b96bf;
+  display: inline-block;
+  margin-right: 9px;
+}
+.partida details[open] > summary:before {
+  transform: rotate(90deg);
+}
+.pericia summary {
+  padding: 5px;
+  font-size: 15px;
+}
+.pericia i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #57a7ff;
+  vertical-align: middle;
+  margin-left: 9px;
+  transform: rotate(45deg);
+}
+.partida .pericia button {
+  padding: 4px 9px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: none;
+  border: 0;
+  min-height: 32px;
+  color: #a8caff;
+  font-size: 15px;
+}
+.pericia:hover {
+  background: #192334;
+}
+.regras {
+  font-size: 14px;
+  color: #a1afc5;
+  margin: 12px 0 2px;
+}
+.abas {
+  gap: 0;
+  border-bottom: 1px solid #303846;
+  margin-bottom: 16px;
+}
+.partida .abas button {
+  flex: auto;
+  padding: 9px 2px;
+  background: none;
+  border: none;
+  color: #97a6bf;
+  border-bottom: 3px solid transparent;
+}
+.partida .abas button[aria-pressed="true"] {
+  color: white;
+  border-color: #3d80ff;
+  background: linear-gradient(transparent, #1a376555);
+}
+.arma {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, #132444, #103b94);
+  isolation: isolate;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: flex-end;
+  min-height: 154px;
+  padding: 17px;
+}
+.arma .voleio {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  z-index: -2;
+}
+.arma:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #101b33 0%,
+    #11234aaf 34%,
+    transparent 68%
+  );
+  z-index: -1;
+}
+.arma small {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: #a7d4ff;
+}
+.partida .arma h3 {
+  font-size: clamp(29px, 2.8vw, 43px);
+  line-height: 1;
+  margin-top: 6px;
+  max-width: 245px;
+}
+.secao {
+  gap: 6px;
+}
+.secao h3 {
+  margin-right: auto;
+}
+.partida .secao button {
+  padding: 6px 10px;
+  min-height: 34px;
+}
+.partida .secao button:nth-child(2) {
+  background: #174cad;
+  border-color: #3674eb;
+}
+.partida #testes button:not(.pericia button) {
+  background: none;
+  color: #9db8df;
+  border: none;
+}
+.skill,
+.editor,
+.catalogo {
+  background: #141a24;
+  border: 1px solid #273041;
+  padding: 14px;
+}
+.skill[open] {
+  border-left: 3px solid #357aff;
+  background: linear-gradient(112deg, #192942, #121a27);
+}
+.skill summary strong {
+  font-size: 17px;
+}
+.skill summary small {
+  display: block;
+  margin: 4px 0 0 16px;
+  font-size: 11px;
+}
+.skill p,
+.catalogo p {
+  margin: 12px 0;
+}
+.skill > div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.partida .usar {
+  background: #245bc6;
+}
+.catalogo details {
+  margin: 10px 0;
+}
+.catalogo details ~ .nenhum {
+  display: none;
+}
+.efeito {
+  display: block;
+  margin: 18px 0;
+  color: #a9bddd;
+}
+.flash {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 8;
+  max-width: calc(100% - 32px);
+  cursor: pointer;
+}
+.flash .placa {
+  width: 330px;
+  max-width: 100%;
+  box-shadow: 0 8px 28px #0009;
+  background: #11274a;
+  padding: 16px;
+  animation: entrar 0.2s ease-out;
+}
+@keyframes entrar {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
   }
-  .faixa,
-  .rec,
-  .skill > div {
-    flex-wrap: wrap;
-    gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash .placa {
+    animation: none;
   }
-  .faixa {
-    padding: 10px;
+}
+.grupos {
+  grid-template-columns: 1fr;
+}
+.atalhos {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .quadra {
+    grid-template-columns: 1fr 1fr;
   }
-  .faixa > div {
-    flex-basis: 70%;
+  #painelJogo {
+    grid-column: 1/-1;
   }
-  .faixa img,
-  .faixa > b {
-    width: 52px;
-    height: 52px;
+  .atalhos {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    background: #111826;
+    z-index: 5;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    gap: 5px;
   }
-  .rec {
-    padding: 8px 0;
-  }
-  .medidor {
-    min-width: 100%;
-  }
-  .partida .abas button {
-    padding: 8px 2px;
+  .atalhos button {
     flex: 1;
-    font-size: 13px;
   }
-  .campoDados {
-    display: block;
+  .flash {
+    bottom: 74px;
+    right: 16px;
   }
-  .rolagem {
+  .partida {
+    padding-bottom: 60px;
+  }
+}
+@media (max-width: 690px) {
+  .quadra {
+    display: flex;
+    flex-direction: column;
+  }
+  .quadra > section {
     width: 100%;
-    position: static;
-    padding: 10px;
-    margin-bottom: 12px;
   }
-  .rolagem h3 {
+  .topoJogo span {
     display: none;
   }
-  .opTeste {
-    margin: 0 0 10px;
+  .topoJogo {
+    gap: 4px;
+    justify-content: space-between;
+    margin: 0;
+    padding: 10px 0;
   }
-  .rolagem details {
-    display: inline-block;
-    margin-right: 10px;
+  .partida .topoJogo button,
+  .partida .topoJogo button:first-child {
+    padding: 7px 5px;
+    font-size: 13px;
+    margin: 0;
   }
-  .grupos {
-    grid-template-columns: 1fr;
+  .partida .abas button {
+    font-size: 13px;
   }
-  .usar {
-    margin-left: 0;
+  .arma .voleio {
+    right: -21px;
   }
-  .skill {
+  .arma {
+    min-height: 140px;
     padding: 12px;
+  }
+  .partida .arma h3 {
+    max-width: 160px;
+  }
+  .pericia summary {
+    padding-block: 10px;
+  }
+  .partida .pericia button {
+    min-height: 42px;
+  }
+}
+.radar i {
+  width: 55px;
+}
+.partida .pericia button {
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1051px) {
+  #atleta {
+    position: sticky;
+    top: 10px;
+  }
+}
+@media (min-width: 1051px) and (max-height: 810px) {
+  .topoJogo {
+    padding: 8px 0;
+    margin-bottom: 10px;
+  }
+  .radar {
+    margin: 10px auto;
+    height: 220px;
+  }
+  .pericia summary {
+    padding-block: 4px;
+  }
+  .partida .pericia button {
+    min-height: 29px;
+  }
+  .bloco small {
+    padding-block: 3px;
+  }
+  .bloco {
+    margin: 0;
+  }
+  .arma {
+    min-height: 133px;
   }
 }

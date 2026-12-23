@@ -9,7 +9,21 @@ export const demonstracao: Personagem[] = [
     nivel: 6,
     classe: "Atacante",
     origem: "Jogador de Base",
-    armas: ["Velocidade", "Chute Direto"],
+    armas: ["Chute Direto"],
+    formacao: {
+      treinos: ["Chute", "Drible"],
+      pontos: {
+        Físico: 2,
+        Técnica: 1,
+        Reflexo: 1,
+        Chute: 2,
+        Drible: 2,
+        Passe: 1,
+        Domínio: 2,
+      },
+      habilidade: "Chute Direto",
+      beneficio: "Básico",
+    },
     estamina: { atual: 9, maxima: 12 },
   },
   {
