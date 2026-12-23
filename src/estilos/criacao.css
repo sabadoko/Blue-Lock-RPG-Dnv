@@ -1,0 +1,399 @@
+dialog {
+  border-top: 3px solid var(--azul);
+  background: #10141d;
+  box-shadow: 0 25px 90px #000a;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog::backdrop {
+  background: #02060ed9;
+  backdrop-filter: blur(6px);
+}
+dialog .principal,
+.vazio .principal {
+  background: #245bdb;
+  color: white;
+  padding: 13px 24px;
+  font-weight: 600;
+  clip-path: polygon(
+    9px 0,
+    100% 0,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    0 100%,
+    0 9px
+  );
+}
+dialog .principal:hover {
+  background: #376dec;
+}
+.menu ul {
+  border-top: 2px solid var(--azul);
+  padding: 6px;
+}
+.menu li button {
+  font-weight: 600;
+}
+.criacao {
+  width: 960px;
+  height: min(790px, 94dvh);
+  max-height: 96dvh;
+  padding: 0;
+  overflow: hidden;
+}
+.criacao[open] {
+  display: flex;
+  flex-direction: column;
+}
+.topo,
+.criacao footer,
+.saldo,
+.pontos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.topo,
+.criacao footer {
+  padding: 16px 30px;
+  background: #0c1018;
+}
+.topo strong,
+.arte text {
+  font-family: var(--titulo);
+  font-style: italic;
+  font-weight: 800;
+}
+.topo strong {
+  font-size: 26px;
+}
+.topo span,
+.perfil small,
+.tecnica small,
+.saldo,
+.raiox h3,
+.etapa h3 {
+  font: bold 12px var(--corpo);
+  letter-spacing: 1px;
+  color: #87b5ff;
+  text-transform: uppercase;
+}
+.topo button {
+  margin-left: auto;
+  font-size: 25px;
+  width: 36px;
+}
+.criacao ol {
+  display: flex;
+  list-style: none;
+  background: #0c1018;
+  padding: 0 30px;
+  gap: 5px;
+}
+.criacao li {
+  flex: 1;
+  border-bottom: 3px solid #293140;
+  color: #9da7ba;
+}
+.criacao li.feito {
+  border-color: #4486ff;
+  color: #eff5ff;
+}
+.criacao li button {
+  font-size: 14px;
+  padding: 5px 0 12px;
+}
+.criacao li button:disabled {
+  opacity: 1;
+}
+.miolo {
+  overflow: auto;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: start;
+  scrollbar-color: #445270 #10141d;
+  outline: 0;
+}
+.miolo aside {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(150deg, #172945, #0c111c 85%);
+  padding: 32px 24px;
+  min-height: 100%;
+  border-right: 1px solid #273348;
+}
+.arte {
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(
+    125deg,
+    #ffffff08 0 1px,
+    transparent 1px 9px
+  );
+  padding: 22px 0;
+  clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%);
+}
+.arte svg {
+  width: 100%;
+}
+.arte img {
+  width: 75%;
+  border-radius: 50%;
+  border: 3px solid #7bb1ff;
+}
+.perfil {
+  margin: 22px 0;
+}
+.perfil h2 {
+  font-size: 36px;
+  margin: 7px 0;
+}
+.miolo p,
+.raiox p,
+.raiox + p {
+  color: #aebbd0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.recursos span {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #2e3b51;
+  padding: 12px 0;
+  color: #b6c3d7;
+}
+.recursos b {
+  color: white;
+}
+.etapa {
+  padding: 30px 38px 44px;
+  min-width: 0;
+}
+.etapa h2 {
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+.ident,
+.opcoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+.ident {
+  grid-template-columns: 1fr 94px;
+  gap: 18px;
+  margin-top: 24px;
+}
+dialog input,
+dialog select {
+  background: #090e16;
+  border: 1px solid #344054;
+  padding: 12px;
+}
+.envio {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  vertical-align: middle;
+  color: #98c0ff;
+  padding: 9px 14px;
+  border: 1px dashed #4776c2;
+  margin-right: 12px;
+  cursor: pointer;
+}
+.envio input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.envio:focus-within {
+  outline: 2px solid white;
+}
+.nota {
+  border-left: 3px solid var(--azul);
+  background: #162238;
+  padding: 14px 18px;
+  margin-top: 22px;
+}
+.nota p,
+.raiox p {
+  margin: 5px 0 10px;
+}
+.opcoes button,
+.tecnica {
+  display: block;
+  text-align: left;
+  background: #161d29;
+  padding: 14px;
+  border: 1px solid #323e50;
+  width: 100%;
+}
+.opcoes button:hover,
+.tecnica:hover {
+  border-color: #8fa4c8;
+}
+.etapa button[aria-pressed="true"] {
+  border-color: #528dff;
+  background: #162c50;
+  box-shadow: inset 3px 0 #528dff;
+}
+.etapa button[aria-pressed="true"] strong:after {
+  content: " ✓";
+  color: #8fc0ff;
+}
+.etapa h3,
+.raiox h3 {
+  margin: 22px 0 10px;
+}
+.etapa button p,
+.pontos p {
+  font-size: 14px;
+  margin-top: 3px;
+}
+.tecnica {
+  margin-top: 8px;
+}
+.tecnica small {
+  display: block;
+  margin-bottom: 4px;
+}
+.saldo {
+  position: sticky;
+  top: 0;
+  background: #152746;
+  justify-content: space-between;
+  padding: 14px;
+  margin: 15px 0;
+  letter-spacing: 0;
+}
+.pontos {
+  padding: 12px 0;
+  border-bottom: 1px solid #293245;
+  gap: 10px;
+  scroll-margin: 65px;
+}
+.pontos div {
+  flex: 1;
+}
+.pontos small {
+  color: var(--azul2);
+}
+.pontos button {
+  background: #23314a;
+  color: #cee1ff;
+  font-size: 21px;
+  width: 38px;
+  height: 38px;
+}
+.pontos b {
+  min-width: 30px;
+  text-align: center;
+}
+.criacao footer {
+  border-top: 1px solid #2a3341;
+  justify-content: space-between;
+}
+.criacao footer span {
+  color: #ffaf98;
+  font-size: 14px;
+  margin-left: auto;
+}
+.raiox div {
+  margin-top: 12px;
+}
+@media (max-width: 740px) {
+  .criacao {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  .miolo {
+    display: block;
+  }
+  .miolo aside {
+    position: static;
+    min-height: 0;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .arte {
+    width: 62px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .perfil {
+    margin: 0;
+  }
+  .perfil h2 {
+    font-size: 22px;
+    margin: 3px 0;
+  }
+  .perfil small {
+    font-size: 10px;
+  }
+  .recursos {
+    margin-left: auto;
+    min-width: 98px;
+  }
+  .recursos span {
+    font-size: 12px;
+    padding: 3px 0;
+    border: none;
+  }
+  .criacao ol {
+    padding: 0 16px;
+  }
+  .criacao li {
+    flex: 1 1 0;
+    text-align: center;
+  }
+  .criacao li:not([aria-current]) button {
+    display: none;
+  }
+  .criacao li[aria-current] {
+    flex: 0 0 88px;
+  }
+  .criacao li button {
+    font-size: 13px;
+    padding: 2px 0 7px;
+  }
+  .topo,
+  .criacao footer {
+    padding: 10px 16px;
+  }
+  .etapa {
+    padding: 18px 16px 32px;
+  }
+  .etapa h2 {
+    font-size: 31px;
+  }
+  .opcoes button {
+    padding: 10px;
+  }
+  .pontos {
+    gap: 6px;
+  }
+  .saldo {
+    font-size: 11px;
+  }
+  .criacao footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .criacao footer span:not(:empty) {
+    order: -1;
+    width: 100%;
+  }
+  .criacao footer .principal {
+    margin-left: auto;
+  }
+}

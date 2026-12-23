@@ -1,6 +1,6 @@
-# Blue Lock RPG • 0.1.1
+# Blue Lock RPG • 0.2.0
 
-Biblioteca local de jogadores em português. Use **Ver exemplos** para copiar um dos três personagens ou crie uma ficha em branco. A foto é opcional. Abra uma ficha para ajustar Estamina e Disparadas.
+Biblioteca local de jogadores em português. Use **Ver exemplos** para copiar um dos três personagens ou crie um jogador em seis etapas. A foto é opcional. Abra uma ficha para ajustar Estamina e Disparadas.
 
 Os dados ficam neste navegador e neste endereço. Antes de trocar de dispositivo, limpar o navegador ou mudar de endereço, use **Exportar JSON** em cada ficha. **Importar JSON** abre uma cópia para revisão. Fotos estão incluídas nos arquivos exportados.
 

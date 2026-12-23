@@ -1,8 +1,9 @@
+import { resumoFormacao } from "./Criacao";
 import { useState, useRef, useEffect } from "react";
 import { classes, ficha, type Personagem } from "../tipos";
 import { exportar, retrato } from "../servicos/local";
 import { PainelPersonagem } from "../componentes/PainelPersonagem";
-export type Modo = "Criar" | "Editar" | "Abrir" | "Excluir";
+export type Modo = "Importar" | "Editar" | "Abrir" | "Excluir";
 export function Ficha({
   p,
   modo,
@@ -32,7 +33,7 @@ export function Ficha({
       msg((e as Error).message);
     }
   }
-  const edita = tela === "Editar" || tela === "Criar";
+  const edita = tela === "Editar" || tela === "Importar";
   const { atual, maxima } = p.estamina;
   return (
     <dialog ref={ref} aria-labelledby="titulo" onCancel={fechar}>
@@ -94,6 +95,12 @@ export function Ficha({
             enviar(dados.data);
           }}
         >
+          {p.formacao && (
+            <p className="total">
+              Classe e Arma mantêm os treinos e habilidades da criação. Origem e
+              Estamina podem ser ajustadas manualmente.
+            </p>
+          )}
           <div className="foto">
             {foto && <img src={foto} alt="Retrato" />}
             <label>
@@ -154,7 +161,11 @@ export function Ficha({
           </label>
           <label>
             Classe
-            <select name="classe" defaultValue={p.classe}>
+            <select
+              disabled={!!p.formacao}
+              name="classe"
+              defaultValue={p.classe}
+            >
               {classes.map((x) => (
                 <option key={x}>{x}</option>
               ))}
@@ -172,6 +183,7 @@ export function Ficha({
           <label className="total">
             Armas (até 3, separadas por vírgula)
             <input
+              readOnly={!!p.formacao}
               name="armas"
               placeholder="Chute Direto, Percepção Espacial"
               defaultValue={p.armas.join(", ")}
@@ -244,6 +256,7 @@ export function Ficha({
               </div>
             );
           })}
+          {resumoFormacao(p)}
           <footer>
             <button onClick={() => exportar(p)}>Exportar JSON</button>
             <button className="principal" onClick={() => ver("Editar")}>

@@ -6,6 +6,14 @@ export const classes = [
   "Goleiro",
 ] as const;
 export const ficha = z.object({
+  formacao: z
+    .object({
+      treinos: z.array(z.string().max(40)).length(2),
+      pontos: z.record(z.string().max(40), z.number().int().min(0).max(2)),
+      habilidade: z.string().max(60),
+      beneficio: z.string().max(50),
+    })
+    .optional(),
   id: z.string().min(1).max(80),
   nome: z.string().trim().min(1).max(60),
   apelido: z.string().trim().max(40).optional(),

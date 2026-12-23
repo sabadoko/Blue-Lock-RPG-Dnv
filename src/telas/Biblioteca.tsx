@@ -1,3 +1,4 @@
+import { Criacao } from "./Criacao";
 import { useRef, useState } from "react";
 import { Icone } from "../componentes/Icone";
 import { PainelPersonagem, type Acao } from "../componentes/PainelPersonagem";
@@ -7,6 +8,7 @@ import { carregar, salvar, exportar, importar } from "../servicos/local";
 import { Ficha, type Modo } from "./Ficha";
 
 export function Biblioteca() {
+  const [criando, criarNova] = useState(false);
   const [lista, setLista] = useState(carregar);
   const [exemplos, mostrar] = useState(false);
   const [aviso, msg] = useState("");
@@ -29,6 +31,7 @@ export function Biblioteca() {
         : [...lista, p];
     salvar(lista, nova);
     setLista(nova);
+    criarNova(false);
     mostrar(false);
     if (janela?.modo === "Abrir" && !excluir) abrir({ p, modo: "Abrir" });
     else abrir(undefined);
@@ -49,19 +52,7 @@ export function Biblioteca() {
       }
     } else abrir({ p, modo: a });
   }
-  const criar = () =>
-    abrir({
-      modo: "Criar",
-      p: {
-        id: crypto.randomUUID(),
-        nome: "",
-        classe: "Atacante",
-        origem: "",
-        nivel: 1,
-        estamina: { atual: 10, maxima: 10 },
-        armas: [],
-      },
-    });
+  const criar = () => criarNova(true);
   return (
     <>
       <header>
@@ -83,7 +74,7 @@ export function Biblioteca() {
             if (!f) return;
             try {
               const p = await importar(f);
-              abrir({ p, modo: "Criar" });
+              abrir({ p, modo: "Importar" });
               msg("");
             } catch {
               msg(
@@ -127,12 +118,16 @@ export function Biblioteca() {
               key={p.id}
               p={p}
               aoAgir={() =>
-                abrir({ modo: "Criar", p: { ...p, id: crypto.randomUUID() } })
+                abrir({
+                  modo: "Importar",
+                  p: { ...p, id: crypto.randomUUID() },
+                })
               }
             />
           ))}
         </section>
       )}
+      {criando && <Criacao salvar={gravar} fechar={() => criarNova(false)} />}
       {janela && (
         <Ficha {...janela} fechar={() => abrir(undefined)} gravar={gravar} />
       )}

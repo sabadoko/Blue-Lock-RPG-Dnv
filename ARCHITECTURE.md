@@ -8,3 +8,4 @@ React e TypeScript no Vite. A navegação por hash mantém a subpasta do GitHub 
 - A cópia JSON v1 guarda uma ficha e recebe novo identificador na importação.
 
 O armazenamento local é provisório. Na migração para Supabase, separar personagem permanente, vínculo com a mesa e estado por partida. Migrar apenas fichas selecionadas pelo dono, após autenticação e testes de isolamento.
+A criação guiada usa o catálogo src/dados/criacao.ts e salva os passos totais de cada dado no campo opcional formacao. Fichas antigas continuam legíveis.
