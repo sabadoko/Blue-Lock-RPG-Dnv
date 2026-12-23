@@ -692,3 +692,77 @@ main:has(> div:not([hidden]) .partida) {
     min-height: 133px;
   }
 }
+.partida .dica {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+.alvo,
+.paginas,
+.ajusteLocal .total {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.alvo input {
+  width: 74px;
+  padding: 6px;
+  margin: 0;
+}
+.pericia details {
+  min-width: 0;
+}
+.pericia:has(details[open]) {
+  position: relative;
+  display: block;
+  background: #162132;
+  padding: 0 8px 10px;
+}
+.pericia details[open] > summary {
+  padding-right: 80px;
+}
+.pericia details[open] + button {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.partida .soma {
+  margin-left: 8px;
+  color: #65e2e2;
+  font-weight: 600;
+  font-size: 13px;
+}
+.ajusteLocal {
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 7px;
+}
+.ajusteLocal :is(input, select) {
+  padding: 6px;
+  margin-top: 2px;
+}
+.partida .ajusteLocal button {
+  background: #23395c;
+  color: #ccdeff;
+  padding: 5px 12px;
+  min-height: 34px;
+}
+.partida .ajusteLocal button[type="submit"] {
+  background: #235dd1;
+  color: white;
+  margin-left: auto;
+}
+.paginas {
+  justify-content: space-between;
+  color: #b9cef5;
+  margin: 10px 0;
+}
+.partida .livre {
+  cursor: pointer;
+}
+.livre:has(:checked) {
+  color: #78e3e1;
+}
+.flash {
+  pointer-events: none;
+}

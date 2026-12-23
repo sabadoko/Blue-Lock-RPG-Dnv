@@ -29,9 +29,11 @@ export function rolar(
   const total = faces.flat().reduce((a, b) => a + b, mod);
   const critico =
     faces.length >= 2 &&
-    faces[0].length === 1 &&
-    faces[1].length === 1 &&
-    faces[0][0] === faces[1][0];
+    faces
+      .slice(0, 2)
+      .every((grupo, i) =>
+        grupo.every((face) => face === Number(dados[i].split("d")[1])),
+      );
   return {
     total,
     critico,

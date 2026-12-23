@@ -1,3 +1,4 @@
+import { passos } from "./regras/jogo";
 import { z } from "zod";
 export const classes = [
   "Atacante",
@@ -14,6 +15,15 @@ const tecnica = z.object({
 });
 export type Tecnica = z.infer<typeof tecnica>;
 export const ficha = z.object({
+  ajustes: z
+    .record(
+      z.string().max(50),
+      z.object({
+        fixo: z.number().int().min(-999).max(999),
+        extras: z.array(z.string().refine((x) => passos.includes(x))).max(10),
+      }),
+    )
+    .optional(),
   dados: z
     .record(z.string().max(50), z.number().int().min(0).max(8))
     .optional(),

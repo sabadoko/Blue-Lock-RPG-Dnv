@@ -51,12 +51,41 @@ type Registro = { nome: string } & ReturnType<typeof rolar>;
 export function Jogo({ p, salvar, editar, fechar }: Props) {
   const [aba, mudar] = useState(0),
     [aviso, msg] = useState(""),
-    [dt, alvo] = useState(""),
-    [mod, ajuste] = useState(""),
-    [extra, bonus] = useState("");
+    [dt, alvo] = useState("");
+  const [pagina, paginar] = useState(0);
+  const [livre, liberar] = useState(false);
+  const custo = livre ? 0 : 1;
+  const ajustes = p.ajustes ?? {};
+  function resumo(k: string) {
+    const x = ajustes[k];
+    if (!x) return "";
+    return [
+      ...x.extras.map((d) => "+" + d),
+      x.fixo > 0 ? "+" + x.fixo : x.fixo || "",
+    ]
+      .join(" ")
+      .trim();
+  }
   const [historico, anotar] = useState<Registro[]>([]);
   const [editor, abrir] = useState<{ i: number; t: Tecnica }>();
   const [manual, alternar] = useState(false);
+  const modoLivre = (
+    <label className="livre">
+      <input
+        type="checkbox"
+        checked={livre}
+        onChange={(e) => {
+          liberar(e.target.checked);
+          if (editor?.i === -1)
+            abrir({
+              ...editor,
+              t: { ...editor.t, ph: e.target.checked ? 0 : 1 },
+            });
+        }}
+      />{" "}
+      Evolução livre · sem gastar PH ou pontos
+    </label>
+  );
   const dados = p.dados ?? p.formacao?.pontos ?? {};
   const lista = p.repertorio ?? iniciais(p);
   const { atual, maxima } = p.estamina,
@@ -89,18 +118,16 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
     }
   }
   function teste(a: string, k?: string) {
-    if (
-      (dt && (!Number.isInteger(+dt) || +dt < 1)) ||
-      (mod && !Number.isInteger(+mod))
-    ) {
-      msg("Use uma DT inteira positiva e um modificador inteiro.");
+    if (dt && (!Number.isSafeInteger(+dt) || +dt < 1)) {
+      msg("Use uma DT inteira positiva.");
       return;
     }
+    const extra = k ? ajustes[k] : undefined;
     const pool = [passos[dados[a] ?? 0]];
-    if (k) pool.push(passos[dados[k] ?? 0]);
-    if (extra) pool.push(extra);
+    if (k) pool.push(passos[dados[k] ?? 0], ...(extra?.extras ?? []));
+    paginar(0);
     exibir(true);
-    const r = rolar(pool, Number(mod), dt ? Number(dt) : undefined);
+    const r = rolar(pool, extra?.fixo ?? 0, dt ? Number(dt) : undefined);
     if (!k) r.critico = false;
     anotar([{ nome: k || a, ...r }, ...historico]);
     msg("");
@@ -292,19 +319,8 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
         <section id="testes">
           <div className="secao">
             <h3>Perícias</h3>
-            <button
-              onClick={() => {
-                alvo("");
-                ajuste("");
-                bonus("");
-              }}
-            >
-              Limpar ajustes
-            </button>
-          </div>
-          <div className="opTeste">
-            <label>
-              DT
+            <label className="alvo">
+              DT{" "}
               <input
                 type="number"
                 placeholder="Livre"
@@ -313,25 +329,9 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                 onChange={(e) => alvo(e.target.value)}
               />
             </label>
-            <label>
-              Ajuste
-              <input
-                type="number"
-                placeholder="+0"
-                value={mod}
-                onChange={(e) => ajuste(e.target.value)}
-              />
-            </label>
-            <label>
-              Extra
-              <select value={extra} onChange={(e) => bonus(e.target.value)}>
-                <option value="">Sem</option>
-                {passos.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
+            <button onClick={() => alvo("")}>Limpar DT</button>
           </div>
+          <p className="dica">Abra uma perícia para ajustar seus bônus.</p>
           {grupos.map((a) => (
             <div key={a} className="bloco">
               <small>
@@ -343,6 +343,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                     <summary>
                       {k}
                       {(dados[k] ?? 0) > 0 && <i title="Acima do dado base" />}
+                      {resumo(k) && <span className="soma">{resumo(k)}</span>}
                     </summary>
                     <p>
                       {v}{" "}
@@ -350,6 +351,21 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                         "Para efeito, ângulo fechado ou gol olímpico, use Precisão."}{" "}
                       Some {a} ({dado(a)}) e {k} ({dado(k)}).
                     </p>
+                    <Ajuste
+                      nome={k}
+                      atual={ajustes[k]}
+                      salvar={(valor) => {
+                        const nova = { ...ajustes };
+                        if (valor) nova[k] = valor;
+                        else delete nova[k];
+                        return gravar(
+                          { ajustes: nova },
+                          valor
+                            ? "Ajustes de " + k + " salvos."
+                            : "Ajustes de " + k + " removidos.",
+                        );
+                      }}
+                    />
                   </details>
                   <button aria-label={"Rolar " + k} onClick={() => teste(a, k)}>
                     {dado(k)}{" "}
@@ -376,9 +392,10 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
             <summary>Como rolar</summary>
             <p>
               O nome abre a regra. O dado rola o teste. No diagrama, toque no
-              atributo para rolá-lo sozinho. Os ajustes continuam ativos até
-              serem limpos. Com um dado de atributo e um de perícia, faces
-              iguais geram um crítico.
+              atributo para rolá-lo sozinho. Cada perícia mantém seus bônus até
+              você removê-los. Um crítico exige o máximo do atributo e da
+              perícia. Em 2d6, os dois dados precisam mostrar 6. Extras e
+              ajustes não contam para o crítico.
             </p>
           </details>
         </section>
@@ -433,6 +450,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                   Criar
                 </button>
               </div>
+              {modoLivre}
               {catalogar && (
                 <div className="catalogo">
                   <input
@@ -466,23 +484,25 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                           Gerais: t.tipo === "Geral",
                           Passivas: t.tipo === "Passiva",
                           Ativas: t.custo > 0,
-                          Disponíveis: ph > 0,
+                          Disponíveis: ph >= custo,
                         }[filtro],
                     )
                     .map((t) => (
                       <details key={t.nome}>
-                        <summary>{t.nome} · 1 PH</summary>
+                        <summary>
+                          {t.nome} · {custo} PH
+                        </summary>
                         <p>
                           {t.tipo} · {t.texto}
                         </p>
                         <button
-                          disabled={ph < 1}
+                          disabled={ph < custo}
                           onClick={() => {
-                            abrir({ i: -1, t: { ...t, ph: 1 } });
+                            abrir({ i: -1, t: { ...t, ph: custo } });
                             mostrar(false);
                           }}
                         >
-                          {ph < 1 ? "PH insuficientes" : "Escolher"}
+                          {ph < custo ? "PH insuficientes" : "Escolher"}
                         </button>
                       </details>
                     ))}
@@ -551,6 +571,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                             <input
                               required
                               type={num ? "number" : "text"}
+                              readOnly={i === 3 && livre && editor.i < 0}
                               value={editor.t[campo]}
                               maxLength={i ? 80 : 70}
                               min={0}
@@ -674,6 +695,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                 Use PH na aba Habilidades. Os botões + sobem um passo com os
                 pontos disponíveis.
               </p>
+              {modoLivre}
               <label className="livre">
                 <input
                   type="checkbox"
@@ -716,14 +738,15 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                               <button
                                 aria-label={"Melhorar " + k}
                                 disabled={
-                                  n >= 8 || gastos[tipo] >= disponivel[tipo]
+                                  n >= 8 ||
+                                  (!livre && gastos[tipo] >= disponivel[tipo])
                                 }
                                 onClick={() =>
                                   gravar({
                                     dados: { ...dados, [k]: n + 1 },
                                     gastos: {
                                       ...gastos,
-                                      [tipo]: gastos[tipo] + 1,
+                                      [tipo]: gastos[tipo] + custo,
                                     },
                                   })
                                 }
@@ -758,9 +781,32 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
               {!historico.length && (
                 <p>Role um atributo ou uma perícia para começar.</p>
               )}
-              {historico.map((r, i) => (
+              {historico.slice(pagina * 10, pagina * 10 + 10).map((r, i) => (
                 <div key={i}>{registro(r)}</div>
               ))}
+              {historico.length > 10 && (
+                <div className="paginas">
+                  <button
+                    aria-label="Rolagens mais recentes"
+                    disabled={!pagina}
+                    onClick={() => paginar(pagina - 1)}
+                  >
+                    ←
+                  </button>
+                  <span aria-live="polite">
+                    {pagina * 10 + 1}–
+                    {Math.min((pagina + 1) * 10, historico.length)} de{" "}
+                    {historico.length}
+                  </span>
+                  <button
+                    aria-label="Rolagens mais antigas"
+                    disabled={(pagina + 1) * 10 >= historico.length}
+                    onClick={() => paginar(pagina + 1)}
+                  >
+                    →
+                  </button>
+                </div>
+              )}
             </>
           )}
           <label className="efeito">
@@ -787,14 +833,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
           </button>
         ))}
       </div>
-      <div
-        role="status"
-        className="flash"
-        onClick={() => {
-          exibir(false);
-          msg("");
-        }}
-      >
+      <div role="status" className="flash">
         {aviso ? (
           <div className="placa">{aviso}</div>
         ) : (
@@ -802,5 +841,91 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+type Bonus = NonNullable<Personagem["ajustes"]>[string];
+function Ajuste({
+  nome,
+  atual,
+  salvar,
+}: {
+  nome: string;
+  atual?: Bonus;
+  salvar: (x?: Bonus) => boolean;
+}) {
+  const [fixo, mudar] = useState(String(atual?.fixo ?? ""));
+  const [extras, alterar] = useState(atual?.extras ?? []);
+  const [dado, escolher] = useState(passos[0]);
+  return (
+    <form
+      className="ajusteLocal"
+      onSubmit={(e) => {
+        e.preventDefault();
+        salvar(+fixo || extras.length ? { fixo: +fixo, extras } : undefined);
+      }}
+    >
+      <label>
+        Valor fixo
+        <input
+          aria-label={"Valor fixo em " + nome}
+          type="number"
+          min="-999"
+          max="999"
+          placeholder="+0"
+          value={fixo}
+          onChange={(e) => mudar(e.target.value)}
+        />
+      </label>
+      <label>
+        Extra
+        <select
+          aria-label={"Dado extra em " + nome}
+          value={dado}
+          onChange={(e) => escolher(e.target.value)}
+        >
+          {passos.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        aria-label={"Adicionar dado em " + nome}
+        disabled={extras.length >= 10}
+        onClick={() => alterar([...extras, dado])}
+      >
+        +
+      </button>
+      {extras.length > 0 && (
+        <div className="total">
+          {extras.map((x, i) => (
+            <button
+              type="button"
+              key={i}
+              onClick={() => alterar(extras.filter((_, j) => i !== j))}
+            >
+              {x} ×
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="total">
+        <button
+          type="button"
+          onClick={() => {
+            if (salvar()) {
+              mudar("");
+              alterar([]);
+            }
+          }}
+        >
+          Limpar
+        </button>
+        <button type="submit" aria-label={"Salvar ajustes de " + nome}>
+          Salvar
+        </button>
+      </div>
+    </form>
   );
 }

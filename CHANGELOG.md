@@ -1,3 +1,7 @@
+## 0.4.1
+
+Críticos pelos dois máximos, ajustes salvos por perícia, histórico de dez rolagens por página e evolução livre opcional.
+
 ## 0.4.0
 
 Ficha em página dedicada com diagrama de atributos, arte vetorial para Chute Direto, catálogo filtrável e atalhos no celular. O histórico de rolagens e o lembrete de efeitos duram enquanto a ficha estiver aberta.
