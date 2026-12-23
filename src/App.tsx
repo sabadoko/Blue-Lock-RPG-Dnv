@@ -13,8 +13,17 @@ export function App() {
     <>
       <Navegacao atual={secao.id} />
       <main>
-        <div hidden={secao.id !== "fichas"}><Biblioteca /></div>
-        {secao.id !== "fichas" && <><header><h1>{secao.nome}</h1></header><p className="breve">Em desenvolvimento.</p></>}
+        <div hidden={secao.id !== "fichas"}>
+          <Biblioteca />
+        </div>
+        {secao.id !== "fichas" && (
+          <>
+            <header>
+              <h1>{secao.nome}</h1>
+            </header>
+            <p className="breve">Em desenvolvimento.</p>
+          </>
+        )}
       </main>
     </>
   );

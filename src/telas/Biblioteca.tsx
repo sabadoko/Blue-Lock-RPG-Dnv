@@ -1,44 +1,140 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icone } from "../componentes/Icone";
 import { PainelPersonagem, type Acao } from "../componentes/PainelPersonagem";
 import { demonstracao } from "../dados/demonstracao";
 import type { Personagem } from "../tipos";
+import { carregar, salvar, exportar, importar } from "../servicos/local";
+import { Ficha, type Modo } from "./Ficha";
 
 export function Biblioteca() {
-  const [lista, setLista] = useState<Personagem[]>(demonstracao);
-  const [aviso, setAviso] = useState("");
-  const [excluir, setExcluir] = useState<Personagem | null>(null);
-  const agir = (p: Personagem, a: Acao) => {
-    setAviso("");
-    if (a === "Excluir") setExcluir(p);
-    else if (a === "Duplicar") setLista((l) => l.flatMap((x) => (x.id === p.id ? [x, { ...x, id: crypto.randomUUID(), nome: `${x.nome} (cópia)` }] : [x])));
-    else setAviso(`${a} ficha: em desenvolvimento.`);
-  };
-  const criar = () => setAviso("A criação de fichas chega na versão 0.2.");
+  const [lista, setLista] = useState(carregar);
+  const [exemplos, mostrar] = useState(false);
+  const [aviso, msg] = useState("");
+  const [janela, abrir] = useState<{ p: Personagem; modo: Modo }>();
+  const arquivo = useRef<HTMLInputElement>(null);
+  if (!lista)
+    return (
+      <p role="alert">
+        Não foi possível ler suas fichas. Verifique o armazenamento do
+        navegador. Os dados foram preservados.
+      </p>
+    );
+  function gravar(p: Personagem, excluir = false) {
+    if (!lista) return;
+    const existe = lista.some((x) => x.id === p.id);
+    const nova = excluir
+      ? lista.filter((x) => x.id !== p.id)
+      : existe
+        ? lista.map((x) => (x.id === p.id ? p : x))
+        : [...lista, p];
+    salvar(lista, nova);
+    setLista(nova);
+    mostrar(false);
+    if (janela?.modo === "Abrir" && !excluir) abrir({ p, modo: "Abrir" });
+    else abrir(undefined);
+    msg(excluir ? "Ficha excluída." : "Ficha salva neste navegador.");
+  }
+  function agir(p: Personagem, a: Acao) {
+    msg("");
+    if (a === "Exportar") return exportar(p);
+    if (a === "Duplicar") {
+      try {
+        gravar({
+          ...p,
+          id: crypto.randomUUID(),
+          nome: p.nome.slice(0, 52) + " (cópia)",
+        });
+      } catch (e) {
+        msg((e as Error).message);
+      }
+    } else abrir({ p, modo: a });
+  }
+  const criar = () =>
+    abrir({
+      modo: "Criar",
+      p: {
+        id: crypto.randomUUID(),
+        nome: "",
+        classe: "Atacante",
+        origem: "",
+        nivel: 1,
+        estamina: { atual: 10, maxima: 10 },
+        armas: [],
+      },
+    });
   return (
     <>
       <header>
         <h1>Minhas Fichas</h1>
-        <p>{lista.length === 1 ? "1 personagem" : `${lista.length} personagens`}</p>
-        <button className="demo" onClick={() => setLista(lista.length ? [] : demonstracao)}>{lista.length ? "Ver biblioteca vazia" : "Restaurar demonstração"}</button>
+        <p>
+          {lista.length === 1 ? "1 personagem" : lista.length + " personagens"}
+        </p>
+        <button className="demo" onClick={() => arquivo.current?.click()}>
+          Importar JSON
+        </button>
+        <input
+          hidden
+          ref={arquivo}
+          type="file"
+          accept=".json"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            try {
+              const p = await importar(f);
+              abrir({ p, modo: "Criar" });
+              msg("");
+            } catch {
+              msg(
+                "Arquivo inválido. Escolha uma ficha JSON exportada pelo site.",
+              );
+            }
+          }}
+        />
       </header>
-      <p className="aviso" role="status">{aviso}</p>
-      {excluir && (
-        <div className="confirmar" role="alertdialog" aria-label="Confirmar exclusão">
-          <p>Excluir a ficha de {excluir.nome}?</p>
-          <button autoFocus onClick={() => setExcluir(null)}>Cancelar</button>
-          <button className="perigo" onClick={() => { setLista((l) => l.filter((x) => x.id !== excluir.id)); setExcluir(null); }}>Excluir ficha</button>
-        </div>
-      )}
-      {lista.map((p) => <PainelPersonagem key={p.id} p={p} aoAgir={(a) => agir(p, a)} />)}
-      {lista.length ? (
-        <button className="nova" onClick={criar}><Icone nome="criar" />Criar nova ficha</button>
-      ) : (
+      <div className="barra">
+        <span role="status">
+          {aviso || "Fichas salvas apenas neste navegador."}
+        </span>
+        <button aria-expanded={exemplos} onClick={() => mostrar(!exemplos)}>
+          {exemplos ? "Ocultar exemplos" : "Ver exemplos"}
+        </button>
+      </div>
+      {lista.map((p) => (
+        <PainelPersonagem key={p.id} p={p} aoAgir={(a) => agir(p, a)} />
+      ))}
+      {!lista.length && !exemplos ? (
         <section className="vazio">
           <h2>Seu elenco está vazio</h2>
-          <p>Crie o primeiro personagem para vê-lo aqui.</p>
-          <button className="principal" onClick={criar}>Criar nova ficha</button>
+          <p>Crie um jogador ou importe uma ficha.</p>
+          <button className="principal" onClick={criar}>
+            Criar nova ficha
+          </button>
         </section>
+      ) : (
+        <button className="nova" onClick={criar}>
+          <Icone nome="criar" />
+          Criar nova ficha
+        </button>
+      )}
+      {exemplos && (
+        <section className="exemplos">
+          <h2>Exemplos</h2>
+          <p>Selecione um jogador para criar sua própria cópia.</p>
+          {demonstracao.map((p) => (
+            <PainelPersonagem
+              key={p.id}
+              p={p}
+              aoAgir={() =>
+                abrir({ modo: "Criar", p: { ...p, id: crypto.randomUUID() } })
+              }
+            />
+          ))}
+        </section>
+      )}
+      {janela && (
+        <Ficha {...janela} fechar={() => abrir(undefined)} gravar={gravar} />
       )}
     </>
   );

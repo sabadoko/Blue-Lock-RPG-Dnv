@@ -8,10 +8,22 @@ export const secoes: { id: NomeIcone; nome: string; curto: string }[] = [
 ];
 export const Navegacao = ({ atual }: { atual: string }) => (
   <nav className="nav" aria-label="Principal">
-    <svg className="marca" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l17 10v20L20 42L3 32V12z" /><path d="M20 13l9 7-3 11H14l-3-11z" /></svg>
+    <div className="brand">
+      <svg className="marca" viewBox="0 0 40 44" aria-hidden="true">
+        <path d="M20 2l17 10v20L20 42L3 32V12z" />
+        <path d="M20 13l9 7-3 11H14l-3-11z" />
+      </svg>
+      BLUE LOCK <span>RPG</span>
+    </div>
     {secoes.map((s) => (
-      <a key={s.id} href={`#${s.id}`} aria-current={atual === s.id ? "page" : undefined}>
-        <Icone nome={s.id} /><span className="longo">{s.nome}</span><span className="curto">{s.curto}</span>
+      <a
+        key={s.id}
+        href={`#${s.id}`}
+        aria-current={atual === s.id ? "page" : undefined}
+      >
+        <Icone nome={s.id} />
+        <span className="longo">{s.nome}</span>
+        <span className="curto">{s.curto}</span>
       </a>
     ))}
   </nav>
