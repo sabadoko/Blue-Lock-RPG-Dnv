@@ -37,8 +37,7 @@ function iniciais(p: Personagem) {
     if (Object.hasOwn(arma.opcoes, f.habilidade))
       lista.push(tecnica(f.habilidade, arma.opcoes[f.habilidade]));
   }
-  if (f && f.beneficio !== "Básico")
-    lista.push(tecnica(f.beneficio, "Geral · Origem"));
+  if (f && f.beneficio !== "Básico") lista.push(tecnica(f.beneficio, "Geral"));
   return lista;
 }
 type Props = {
@@ -85,21 +84,46 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
     </label>
   );
   const dados = p.dados ?? p.formacao?.pontos ?? {};
-  const lista = p.repertorio ?? iniciais(p);
+  const lista = (p.repertorio ?? iniciais(p)).map((t) =>
+    t.tipo === "Geral · Origem" ? { ...t, tipo: "Geral" } : t,
+  );
   const { atual, maxima } = p.estamina,
     d = p.disparadas ?? 2;
   const gastos = p.gastos ?? { atributos: 0, pericias: 0 };
   const disponivel = ganhos(p.nivel);
   const ph = disponivel.ph - lista.reduce((s, t) => s + t.ph, 0);
-  const catalogo = Object.hasOwn(arsenal, p.armas[0])
-    ? arsenal[p.armas[0]].opcoes
-    : {};
-  const opcoes = [
-    ...Object.entries(catalogo).map(([k, v]) => tecnica(k, v)),
-    ...gerais.map((g) => tecnica(g, "Geral")),
-  ].filter(
-    (t) => !lista.some((x) => x.nome.toLowerCase() === t.nome.toLowerCase()),
+  const partida = useRef<HTMLDialogElement>(null);
+  const arma = p.armas[0];
+  const [categoria, selecionar] = useState("Todas");
+  const armas = Object.keys(arsenal).sort((a, b) =>
+    a === arma ? -1 : b === arma ? 1 : a.localeCompare(b, "pt-BR"),
   );
+  const prioridade = (grupo: string) =>
+    grupo === arma ? 0 : grupo === "Gerais" ? 1 : 2;
+  const opcoes = [
+    ...armas.flatMap((grupo) => {
+      const { opcoes, passiva } = arsenal[grupo];
+      return [
+        tecnica(passiva, "Inerente"),
+        ...Object.entries(opcoes).map(([k, v]) => tecnica(k, v)),
+      ].map((t) => ({ t, grupo }));
+    }),
+    ...gerais.map((g) => ({ t: tecnica(g, "Geral"), grupo: "Gerais" })),
+  ]
+    .sort((a, b) => prioridade(a.grupo) - prioridade(b.grupo))
+    .filter(
+      ({ t }) =>
+        !lista.some((x) => x.nome.toLowerCase() === t.nome.toLowerCase()),
+    );
+  function bloqueio(grupo: string, t: Tecnica) {
+    if (lista.length >= 60) return "Ficha cheia";
+    if (
+      !livre &&
+      (t.tipo === "Inerente" || (grupo !== "Gerais" && grupo !== arma))
+    )
+      return "Só na evolução livre";
+    return ph < custo ? "Falta PH" : "";
+  }
   function gravar(
     delta: Partial<Personagem>,
     texto = "Salvo neste navegador.",
@@ -248,7 +272,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
     }, 5000);
     return () => clearTimeout(timer);
   }, [historico, pop, aviso]);
-  const arma = p.armas[0];
+
   const dado = (k: string) => passos[dados[k] ?? 0];
   const raio = (k: string) => 42 + 7 * (dados[k] ?? 0);
   return (
@@ -320,18 +344,52 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
           </div>
           <button
             className="reset"
-            onClick={() => {
-              if (
-                confirm(
-                  "Restaurar Estamina e Disparadas e limpar o lembrete?",
-                ) &&
-                gravar({ estamina: { atual: maxima, maxima }, disparadas: 2 })
-              )
-                definir("");
-            }}
+            onClick={() => partida.current?.showModal()}
           >
             ↻　Nova partida
           </button>
+          <dialog
+            ref={partida}
+            className="reinicio"
+            aria-labelledby="tituloInicio"
+          >
+            <small>{p.nome}</small>
+            <h3 id="tituloInicio">Nova partida</h3>
+            <div>
+              <span>Estamina</span>
+              <b>
+                {atual} → {maxima}
+              </b>
+            </div>
+            <div>
+              <span>Disparadas</span>
+              <b>{d} → 2</b>
+            </div>
+            <p>
+              O lembrete de efeitos temporários será limpo. Seus bônus de
+              perícia, notas e histórico serão mantidos.
+            </p>
+            <footer>
+              <button onClick={() => partida.current?.close()}>Cancelar</button>
+              <button
+                className="principal"
+                onClick={() => {
+                  partida.current?.close();
+                  if (
+                    gravar(
+                      { estamina: { atual: maxima, maxima }, disparadas: 2 },
+                      "Nova partida · Estamina e Disparadas restauradas.",
+                    )
+                  ) {
+                    definir("");
+                    exibir(false);
+                  }
+                }}
+              >
+                Restaurar recursos
+              </button>
+            </footer>
+          </dialog>
         </section>
         <section id="testes">
           <div className="secao">
@@ -451,6 +509,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                   onClick={() => {
                     buscar("");
                     filtrar("Todas");
+                    selecionar("Todas");
                     msg("");
                     mostrar(true);
                     abrir(undefined);
@@ -478,7 +537,8 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                   <div className="capaCatalogo">
                     <Ilustracao arma={arma} />
                     <small>
-                      {arma || "Repertório"} · {ph} PH
+                      {arma ? "★ " + arma + " · Principal" : "Repertório"} ·{" "}
+                      {ph} PH
                     </small>
                     <h3 id="tituloVitrine">Adicionar habilidade</h3>
                     <button
@@ -495,55 +555,86 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                       value={busca}
                       onChange={(e) => buscar(e.target.value)}
                     />
-                    <select
-                      aria-label="Filtrar habilidades"
-                      value={filtro}
-                      onChange={(e) => filtrar(e.target.value)}
-                    >
-                      {[
-                        "Todas",
-                        "Arma",
-                        "Gerais",
-                        "Passivas",
-                        "Ativas",
-                        "Disponíveis",
-                      ].map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
+                    <label>
+                      Categoria
+                      <select
+                        value={categoria}
+                        onChange={(e) => selecionar(e.target.value)}
+                      >
+                        <option value="Todas">Todas as categorias</option>
+                        {armas
+                          .filter((x) => x === arma)
+                          .map((x) => (
+                            <option key={x} value={x}>
+                              ★ {x} · Principal
+                            </option>
+                          ))}
+                        <option>Gerais</option>
+                        {armas
+                          .filter((x) => x !== arma)
+                          .map((x) => (
+                            <option key={x}>{x}</option>
+                          ))}
+                      </select>
+                    </label>
+                    <label>
+                      Filtro
+                      <select
+                        value={filtro}
+                        onChange={(e) => filtrar(e.target.value)}
+                      >
+                        {["Todas", "Passivas", "Ativas", "Disponíveis"].map(
+                          (x) => (
+                            <option key={x}>{x}</option>
+                          ),
+                        )}
+                      </select>
+                    </label>
                   </div>
                   <div className="regime">
                     {modoLivre}
                     {aviso && <p role="alert">{aviso}</p>}
                   </div>
-                  <div className="cartas" key={filtro + ":" + busca}>
+                  <div
+                    className="cartas"
+                    key={categoria + ":" + filtro + ":" + busca}
+                  >
                     {opcoes
                       .filter(
-                        (t) =>
-                          t.nome.toLowerCase().includes(busca.toLowerCase()) &&
-                          {
-                            Todas: true,
-                            Arma: t.tipo !== "Geral",
-                            Gerais: t.tipo === "Geral",
-                            Passivas: t.tipo === "Passiva",
-                            Ativas: t.custo > 0,
-                            Disponíveis: ph >= custo,
-                          }[filtro],
+                        ({ grupo, t }) =>
+                          (categoria === "Todas" || grupo === categoria) &&
+                          t.nome
+                            .toLowerCase()
+                            .includes(busca.trim().toLowerCase()) &&
+                          (filtro === "Todas" ||
+                            (filtro === "Passivas" &&
+                              ["Passiva", "Inerente"].includes(t.tipo)) ||
+                            (filtro === "Ativas" && t.custo > 0) ||
+                            (filtro === "Disponíveis" && !bloqueio(grupo, t))),
                       )
-                      .map((t) => (
-                        <section key={t.nome} className="carta">
+                      .map(({ grupo, t }) => (
+                        <section
+                          key={grupo + t.nome}
+                          className={
+                            "carta" + (grupo === arma ? " preferida" : "")
+                          }
+                        >
                           <div>
                             <small>
-                              {t.tipo === "Geral" ? "Geral" : arma}　/　
-                              {t.tipo === "Geral" ? "Origem" : t.tipo}
+                              {grupo === "Gerais"
+                                ? "Geral"
+                                : (grupo === arma ? "★ " : "") +
+                                  grupo +
+                                  " / " +
+                                  t.tipo}
                             </small>
                             <h3>{t.nome}</h3>
                           </div>
                           <button
-                            disabled={ph < custo || lista.length >= 60}
+                            disabled={!!bloqueio(grupo, t)}
                             aria-label={"Adicionar " + t.nome}
                             onClick={() => {
-                              if (ph < custo || lista.length >= 60) return;
+                              if (bloqueio(grupo, t)) return;
                               if (
                                 gravar(
                                   {
@@ -555,13 +646,8 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                                 apresentar(t.nome);
                             }}
                           >
-                            {lista.length >= 60
-                              ? "Ficha cheia"
-                              : ph < custo
-                                ? "Falta PH"
-                                : livre
-                                  ? "+ Adicionar"
-                                  : "+ Adicionar · 1 PH"}
+                            {bloqueio(grupo, t) ||
+                              (livre ? "+ Adicionar" : "+ Adicionar · 1 PH")}
                           </button>
                           <p>{t.texto}</p>
                         </section>

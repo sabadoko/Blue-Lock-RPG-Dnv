@@ -1,3 +1,7 @@
+## 0.4.3
+
+Nova partida com confirmação interna e prévia dos recursos. Catálogo com categoria e filtro independentes, destaque da arma principal e classificação das habilidades gerais corrigida nas fichas anteriores.
+
 ## 0.4.2
 
 Catálogo com adição direta e edição opcional. Bônus individuais aplicados imediatamente e visíveis ao lado da perícia.
