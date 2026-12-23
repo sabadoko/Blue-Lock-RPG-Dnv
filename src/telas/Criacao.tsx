@@ -513,6 +513,9 @@ export function Criacao({
                       }
                     }}
                   >
+                    {k === "Chute Direto" && (
+                      <span className="miniDireto" aria-hidden="true" />
+                    )}
                     <strong>{k}</strong>
                     <p>{efeitos[v.passiva]}</p>
                   </button>

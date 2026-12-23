@@ -481,8 +481,8 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
           </div>
           {aba === 0 && (
             <>
-              <div className="arma">
-                <Ilustracao arma={arma} />
+              <div className={arma === "Chute Direto" ? "arma direto" : "arma"}>
+                {arma !== "Chute Direto" && <Ilustracao />}
                 <div>
                   <small>
                     {arma === "Chute Direto" && (
@@ -492,7 +492,7 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                         height="17"
                         fill="currentColor"
                       >
-                        <use href="#peca" />
+                        <path d="M0 0H10C14 0 6-9 15-9S16 0 20 0H30V10C30 14 21 6 21 15S30 16 30 20V30H20C16 30 24 21 15 21S14 30 10 30H0V20C0 16-9 24-9 15S0 14 0 10Z" />
                       </svg>
                     )}{" "}
                     Arma principal
@@ -534,8 +534,14 @@ export function Jogo({ p, salvar, editar, fechar }: Props) {
                   aria-labelledby="tituloVitrine"
                   onCancel={() => mostrar(false)}
                 >
-                  <div className="capaCatalogo">
-                    <Ilustracao arma={arma} />
+                  <div
+                    className={
+                      arma === "Chute Direto"
+                        ? "capaCatalogo direto"
+                        : "capaCatalogo"
+                    }
+                  >
+                    {arma !== "Chute Direto" && <Ilustracao />}
                     <small>
                       {arma ? "★ " + arma + " · Principal" : "Repertório"} ·{" "}
                       {ph} PH

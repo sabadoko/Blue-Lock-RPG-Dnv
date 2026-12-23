@@ -984,3 +984,57 @@ body:has(.vitrine[open]) {
     margin: 8px 0;
   }
 }
+
+.arma.direto,
+.capaCatalogo.direto,
+.miniDireto {
+  background: #101c34 url("../arte/chute-direto.webp") right center / auto 100%
+    no-repeat;
+}
+.arma.direto {
+  container-type: inline-size;
+  aspect-ratio: 1500/480;
+  min-height: 0;
+  background-size: 100% 100%;
+  padding: 3.7%;
+}
+.arma.direto::after {
+  display: none;
+}
+.partida .arma.direto h3 {
+  max-width: none;
+  font-size: 9cqw;
+  margin: 1cqw 0;
+}
+.arma.direto small {
+  font-size: clamp(9px, 2.8cqw, 14px);
+  gap: 1.3cqw;
+}
+.arma.direto small svg {
+  width: 3.8cqw;
+  height: 3.8cqw;
+}
+.arma.direto p {
+  max-width: 45cqw;
+  font-size: 13px;
+  margin: 0;
+}
+.arma.direto:has(p) {
+  aspect-ratio: auto;
+  min-height: 140px;
+}
+.capaCatalogo.direto {
+  background-position: 88% center;
+}
+.miniDireto {
+  display: block;
+  aspect-ratio: 1500/480;
+  margin-bottom: 8px;
+}
+@media (max-width: 540px) {
+  .capaCatalogo.direto {
+    background-image:
+      linear-gradient(90deg, #101c34 12%, #101c3450 65%, transparent),
+      url("../arte/chute-direto.webp");
+  }
+}

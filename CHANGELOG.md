@@ -1,3 +1,7 @@
+## 0.4.4
+
+Arte de Chute Direto na criação, na ficha e no catálogo. A silhueta foi adaptada do [quadro de referência](https://au.pinterest.com/pin/isagi-yoichi-chapter-184-in-2025--16958936096623733/).
+
 ## 0.4.3
 
 Nova partida com confirmação interna e prévia dos recursos. Catálogo com categoria e filtro independentes, destaque da arma principal e classificação das habilidades gerais corrigida nas fichas anteriores.
